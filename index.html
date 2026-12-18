@@ -85,6 +85,22 @@
       z-index: 60;
     }
     .add-pop.show { display: grid; }
+    .exp-pop {
+      position: fixed;
+      top: 40px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 150px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      z-index: 60;
+    }
+    .exp-pop.show { display: flex; }
+    .exp-pop button { text-align: left; width: 100%; }
     .add-pop .add-head {
       grid-column: 1 / -1;
       font-size: 9px;
@@ -244,6 +260,17 @@
     }
     .scene-act:hover { opacity: 1; background: rgba(128,128,128,0.18); }
     .scene-act.on { opacity: 1; }
+    .scene-act.lock-txt {
+      width: auto;
+      padding: 0 4px;
+      height: 15px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      opacity: 0.9;
+    }
     .scene-grp {
       font-size: 9px;
       padding: 0 3px;
@@ -377,11 +404,12 @@
     <button id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
     <div class="spacer"></div>
+    <button id="btnNewScene" title="Create new empty scene or reload default template">New</button>
+    <div class="sep"></div>
     <button id="btnSaveM3db" class="active" title="Save lightweight binary .m3db file">Save .m3db</button>
     <button id="btnLoadM3db" title="Open .m3db file (or drag & drop)">Open .m3db</button>
     <input id="fileLoad" type="file" accept=".m3db" class="hidden" />
-    <button id="btnExportGlb" title="Export binary glTF 2.0 (.glb) with embedded PNG textures">Export .glb</button>
-    <button id="btnExportObj">Export OBJ</button>
+    <button id="btnExportMenu" title="Export 3D model">Export ▾</button>
     <button id="btnLicense">License</button>
   </header>
   <div id="addPop" class="add-pop">
@@ -400,6 +428,10 @@
     <button id="addTorus">Torus</button>
     <button id="addOcta">Octahedron</button>
     <button id="addRing">Ring</button>
+  </div>
+  <div id="exportPop" class="exp-pop">
+    <button id="btnExportGlb" title="Export binary glTF 2.0 (.glb) with embedded PNG textures">Export .glb</button>
+    <button id="btnExportObj" title="Export Wavefront OBJ (.obj)">Export .obj</button>
   </div>
 
   <main>
@@ -570,6 +602,20 @@
       </section>
     </aside>
   </main>
+</div>
+
+<div id="newSceneModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:340px;">
+    <h3 style="margin:0;color:var(--text);">Create New Scene</h3>
+    <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+      Current unsaved changes will be replaced. Choose a starting point:
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button id="btnNewEmpty" class="active" style="padding:7px 10px;">Empty Scene</button>
+      <button id="btnNewTemplate" style="padding:7px 10px;">Default Tower Template</button>
+      <button id="btnNewCancel" style="padding:6px 10px;">Cancel</button>
+    </div>
+  </div>
 </div>
 
 <div id="licenseModal" class="modal-bg hidden">
@@ -4385,8 +4431,8 @@ Features:
       });
       const btnLock = document.createElement('button');
       btnLock.type = 'button';
-      btnLock.className = 'scene-act' + (o.locked ? ' on' : '');
-      btnLock.textContent = o.locked ? '🔒' : '·';
+      btnLock.className = 'scene-act' + (o.locked ? ' on lock-txt' : '');
+      btnLock.textContent = o.locked ? 'LOCK' : '·';
       btnLock.title = o.locked ? 'Unlock 3D selection' : 'Lock to prevent accidental 3D clicks';
       btnLock.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -5408,8 +5454,19 @@ Features:
     addPop.style.top = (r.bottom + 4) + 'px';
     addPop.classList.toggle('show');
   });
+  const exportPop = $('exportPop');
+  const btnExportMenu = $('btnExportMenu');
+  function closeExportMenu() { exportPop.classList.remove('show'); }
+  btnExportMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeAddMenu();
+    const r = btnExportMenu.getBoundingClientRect();
+    exportPop.style.left = Math.max(8, Math.min(window.innerWidth - 166, r.right - 150)) + 'px';
+    exportPop.classList.toggle('show');
+  });
   document.addEventListener('click', (e) => {
     if (!addPop.contains(e.target) && e.target !== btnAddMenu) closeAddMenu();
+    if (!exportPop.contains(e.target) && e.target !== btnExportMenu) closeExportMenu();
   });
   function addAndFocusNew(obj) {
     if (!obj) return;
@@ -5488,8 +5545,8 @@ Features:
   $('btnShowAll').addEventListener('click', showAllObjects);
   $('btnSaveM3db').addEventListener('click', saveM3DB);
   $('btnLoadM3db').addEventListener('click', () => $('fileLoad').click());
-  $('btnExportGlb').addEventListener('click', exportGLB);
-  $('btnExportObj').addEventListener('click', exportOBJ);
+  $('btnExportGlb').addEventListener('click', () => { closeExportMenu(); exportGLB(); });
+  $('btnExportObj').addEventListener('click', () => { closeExportMenu(); exportOBJ(); });
 
   function setMode(m) {
     transformMode = m;
@@ -5619,8 +5676,11 @@ Features:
     }
   }
 
-  // Expanded architectural plaza base
-  createPrimitive('cube', { name: 'plaza_base', pos: [0.8, 0.12, -0.8], scl: [13.5, 0.24, 12.5], baseFill: '#e5e7eb', metalness: 0.0, roughness: 0.94 });
+  function buildDefaultScene() {
+    clearScene();
+    groupCounter = 1;
+    // Expanded architectural plaza base
+    createPrimitive('cube', { name: 'plaza_base', pos: [0.8, 0.12, -0.8], scl: [13.5, 0.24, 12.5], baseFill: '#e5e7eb', metalness: 0.0, roughness: 0.94, locked: true });
 
   // Main straight tall monolithic tower shaft (Split 6F UV: solid roof/base caps)
   const tMain = createPrimitive('cube', {
@@ -5713,9 +5773,40 @@ Features:
   createPrimitive('cube', { name: 'opp_vent',     pos: [-2.78, 1.60, 2.22], rot: [0, Math.PI / 2, 0], scl: [0.46, 0.20, 0.36], groupId: 2, baseFill: '#9aa1ad', metalness: 0.74, roughness: 0.40 });
   createPrimitive('cube', { name: 'opp_skylight', pos: [-2.12, 1.56, 2.48], rot: [0, Math.PI / 2, 0], scl: [0.48, 0.12, 0.42], groupId: 2, baseFill: '#cfd6e2', metalness: 0.35, roughness: 0.25 });
 
-  if (groupCounter < 3) groupCounter = 3;
+    if (groupCounter < 3) groupCounter = 3;
+    selectObj(null);
+  }
 
-  selectObj(null);
+  buildDefaultScene();
+
+  $('btnNewScene').addEventListener('click', () => $('newSceneModal').classList.remove('hidden'));
+  $('btnNewCancel').addEventListener('click', () => $('newSceneModal').classList.add('hidden'));
+  $('newSceneModal').addEventListener('click', (e) => { if (e.target === $('newSceneModal')) $('newSceneModal').classList.add('hidden'); });
+  $('btnNewEmpty').addEventListener('click', () => {
+    $('newSceneModal').classList.add('hidden');
+    clearScene();
+    groupCounter = 1;
+    createPrimitive('cube', {
+      name: 'baseplate', pos: [0, 0.1, 0], scl: [16, 0.2, 16],
+      baseFill: '#e5e7eb', metalness: 0.0, roughness: 0.94, locked: true
+    });
+    camState.target.set(0, 0.5, 0);
+    camState.theta = 0.68;
+    camState.phi = 1.12;
+    camState.radius = 18;
+    updateCamera();
+    syncSelectionUI();
+    pushHistory();
+    toast('Created new scene with locked baseplate');
+  });
+  $('btnNewTemplate').addEventListener('click', () => {
+    $('newSceneModal').classList.add('hidden');
+    buildDefaultScene();
+    $('btnResetCam').click();
+    pushHistory();
+    toast('Loaded default tower template');
+  });
+
   pushHistory(); // initial state snapshot
   resize();
   function animate() {
