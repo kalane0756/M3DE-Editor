@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  M3DE Editor — Powered by M3DECore WebGL2 Engine
+  M3DE Editor — Powered by M3DECore v3 • MA3DR Air v1.2 (WebGL2)
   Copyright (c) 2026 Mk59. — M3DE Proprietary License
   Native binary format: .m3db (M3DE Binary 3D v2, backward-compatible with v1)
 -->
@@ -8,7 +8,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>M3DE Editor (M3DECore) — Mk59.</title>
+  <title>M3DE Editor (M3DECore v3) — Mk59.</title>
   <style>
     :root {
       --bg: #f4f5f6;
@@ -70,36 +70,30 @@
     }
     .brand .owner { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 6px; }
     .add-menu { position: relative; display: inline-flex; }
-    .add-pop {
+    .add-pop, .exp-pop {
       position: fixed;
       top: 40px;
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 5px;
-      padding: 6px;
       display: none;
-      grid-template-columns: 1fr 1fr;
-      gap: 2px;
-      min-width: 224px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.12);
       z-index: 60;
     }
+    .add-pop { padding: 6px; grid-template-columns: 1fr 1fr; gap: 2px; min-width: 224px; }
     .add-pop.show { display: grid; }
-    .exp-pop {
-      position: fixed;
-      top: 40px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 5px;
-      padding: 5px;
-      display: none;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 150px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-      z-index: 60;
-    }
+    .exp-pop { padding: 5px; flex-direction: column; gap: 3px; min-width: 150px; }
     .exp-pop.show { display: flex; }
+    .env-pop { position: fixed; top: 76px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px 9px; display: none; flex-direction: column; gap: 6px; width: 220px; box-shadow: 0 6px 18px rgba(0,0,0,0.12); z-index: 60; font-size: 11px; }
+    .env-pop.show { display: flex; }
+    .env-row { display: flex; align-items: center; gap: 6px; }
+    .env-row label { width: 58px; color: var(--muted); flex-shrink: 0; }
+    .env-row input[type="range"] { flex: 1; }
+    .env-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+    .env-presets button { padding: 2px 4px; font-size: 10px; }
+    .autosave-bar { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: #111317; color: #fff; font-size: 11px; }
+    .autosave-bar button { padding: 2px 7px; font-size: 10px; background: #fff; color: #111317; border: 0; }
+    .autosave-bar button.sec { background: transparent; color: #d4d7dc; border: 1px solid #555; }
     .exp-pop button { text-align: left; width: 100%; }
     .add-pop .add-head {
       grid-column: 1 / -1;
@@ -397,7 +391,7 @@
 <body>
 <div id="app">
   <header>
-    <div class="brand">M3DE Editor <span class="badge">M3DECore</span> <span class="owner">© Mk59.</span></div>
+    <div class="brand">M3DE Editor <span class="badge">M3DECore v3</span> <span class="owner">© Mk59.</span></div>
     <div class="sep"></div>
     <button id="btnAddMenu" title="Add new object">+ Add ▾</button>
     <div class="sep"></div>
@@ -408,7 +402,9 @@
     <div class="sep"></div>
     <button id="btnSaveM3db" class="active" title="Save lightweight binary .m3db file">Save .m3db</button>
     <button id="btnLoadM3db" title="Open .m3db file (or drag & drop)">Open .m3db</button>
+    <button id="btnImportModel" title="Import .glb or .obj 3D model">Import</button>
     <input id="fileLoad" type="file" accept=".m3db" class="hidden" />
+    <input id="fileImportModel" type="file" accept=".glb,.obj" class="hidden" />
     <button id="btnExportMenu" title="Export 3D model">Export ▾</button>
     <button id="btnLicense">License</button>
   </header>
@@ -433,10 +429,28 @@
     <button id="btnExportGlb" title="Export binary glTF 2.0 (.glb) with embedded PNG textures">Export .glb</button>
     <button id="btnExportObj" title="Export Wavefront OBJ (.obj)">Export .obj</button>
   </div>
+  <div id="envPop" class="env-pop">
+    <div class="env-presets">
+      <button type="button" data-env="studio">Studio</button>
+      <button type="button" data-env="bright">Bright</button>
+      <button type="button" data-env="sunset">Sunset</button>
+      <button type="button" data-env="night">Night</button>
+    </div>
+    <div class="env-row"><label>BG Color</label><input id="envBg" type="color" value="#ebedf0" /><label style="width:auto;margin-left:auto;cursor:pointer;"><input id="envShadow" type="checkbox" checked /> Shadow</label></div>
+    <div class="env-row"><label>Sun</label><input id="envSun" type="range" min="0" max="3" step="0.05" value="1.25" /><span id="envSunVal" style="width:28px;text-align:right;color:var(--muted);">1.25</span></div>
+    <div class="env-row"><label>Fill</label><input id="envHemi" type="range" min="0" max="2" step="0.05" value="0.88" /><span id="envHemiVal" style="width:28px;text-align:right;color:var(--muted);">0.88</span></div>
+    <div class="env-row"><label>Exposure</label><input id="envExp" type="range" min="0.4" max="2" step="0.05" value="1.05" /><span id="envExpVal" style="width:28px;text-align:right;color:var(--muted);">1.05</span></div>
+  </div>
 
+  <div id="autosaveBar" class="autosave-bar hidden">
+    <span>Unsaved autosave found.</span>
+    <span style="flex:1;"></span>
+    <button id="btnRestoreAuto" type="button">Restore</button>
+    <button id="btnDismissAuto" type="button" class="sec">Discard</button>
+  </div>
   <main>
     <div id="view3d">
-      <div id="dropOverlay">Drop .m3db file to open</div>
+      <div id="dropOverlay">Drop .m3db / .glb / .obj file to open</div>
       <div class="vp-bar">
         <button id="modeMove" class="active" title="Move (W)">Move [W]</button>
         <button id="modeRotate" title="Rotate (E)">Rotate [E]</button>
@@ -463,6 +477,14 @@
             <option value="90">90°</option>
           </select>
         </span>
+        <span class="vp-chip" title="Render Shader">
+          Shader
+          <select id="shaderMode">
+            <option value="pbr" selected>PBR</option>
+            <option value="air">Air (MA3DR)</option>
+          </select>
+        </span>
+        <button id="btnEnvPop" title="Lighting & Environment">Env ▾</button>
         <button id="btnResetCam" title="Reset Camera (F)">Reset Cam</button>
       </div>
 
@@ -541,13 +563,16 @@
         </div>
 
         <div id="panelPaint">
-          <div class="tools">
+          <div class="tools" style="display:grid;grid-template-columns:repeat(5,1fr);gap:2px;">
             <button id="tBrush" class="active">Brush</button>
+            <button id="tLine" title="Drag to draw straight line">Line</button>
+            <button id="tCircle" title="Drag to draw circle">Circ</button>
             <button id="tEraser">Erase</button>
             <button id="tFill">Fill</button>
             <button id="tPick">Pick</button>
+            <button id="tSym" title="Mirror strokes horizontally (Symmetry X)">Sym X</button>
             <button id="tClear">Clear</button>
-            <button id="btnImportTex" title="Import PNG/JPG/WebP image as texture">Img+</button>
+            <button id="btnImportTex" style="grid-column:span 2;" title="Import PNG/JPG/WebP image as texture">Img+</button>
             <input id="fileTex" type="file" accept="image/*" class="hidden" />
           </div>
           <div id="faceBar" class="face-bar hidden">
@@ -620,19 +645,40 @@
 
 <div id="licenseModal" class="modal-bg hidden">
   <div class="modal">
-    <h3 style="margin:0;color:var(--text);">M3DE Editor & M3DECore — License</h3>
-    <pre>Copyright (c) 2026 Mk59. — M3DE Proprietary License
+    <h3 style="margin:0;color:var(--text);">M3DE Proprietary License</h3>
+    <pre>M3DE Proprietary License
 
-Engine: M3DECore WebGL2
-Format: .m3db (M3DE Binary 3D Format v2, backward-compatible v1)
+Copyright (c) 2026 Mk59.
+All rights reserved.
 
-Features:
-  • Undo / Redo (Ctrl+Z / Ctrl+Y)
-  • Multi-select (Shift+Click), Rename (Double-click), Group/Ungroup (Ctrl+G)
-  • Snap Grid (0.01 / 0.10 / 0.25 / 0.5 / 1.0) & Rotate Snap (15° / 45° / 90°)
-  • Multi-transform, Ground Align, GapFill & Fix Z-Fight (polygonOffset)
-  • Split 6-Face UV Atlas (3×2) for per-face painting in 2D Paint
-  • 6-direction Scale gizmo, fine Snap (0.01–1.0), Focus (F), Mirror X, Hide/Lock</pre>
+Software: M3DE Editor &amp; M3DECore WebGL2 Engine
+Format:   .m3db (M3DE Binary 3D Format v2, backward-compatible with v1)
+
+1. Ownership
+   M3DE Editor, the M3DECore WebGL2 Engine, the .m3db binary format
+   specification, and all accompanying source code and assets are the
+   exclusive intellectual property of Mk59.
+
+2. Grant of Use
+   You may access and use this software as provided for creating, editing,
+   and exporting your own 3D models and textures (including .m3db, .glb,
+   and .obj exports). All models and textures you create remain yours.
+
+3. Restrictions
+   Without prior written permission from Mk59., you may not:
+   - Redistribute, sublicense, sell, rent, or publicly mirror the software
+     or M3DECore engine, in whole or in part.
+   - Modify, reverse-engineer, extract, or reuse M3DECore or the editor
+     source code in another product or engine.
+   - Remove, obscure, or alter any copyright or proprietary notice in the
+     software or its exported metadata.
+
+4. Disclaimer of Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+   IN NO EVENT SHALL MK59. BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM OR IN CONNECTION WITH THE USE OF THE SOFTWARE.</pre>
     <div style="display:flex;justify-content:flex-end;">
       <button id="btnCloseLicense" class="active">Close</button>
     </div>
@@ -642,9 +688,11 @@ Features:
 <div id="toast"></div>
 
 <!-- Embedded Standalone M3DECore WebGL2 Engine (Copyright (c) 2026 Mk59.) -->
-<script>
-/* M3DECore — Self-contained WebGL2 3D Engine for M3DE Studio
-   Copyright (c) 2026 Mk59. — M3DE Proprietary License */
+<script id="m3de-core-v3">
+/* M3DECore v3 (Max Quality) — Self-contained WebGL2 3D Engine for M3DE Studio
+   v3 Upgrades: Full PBR Texture Maps (roughnessMap, metalnessMap, aoMap, emissiveMap) + Real Equirectangular Skybox IBL
+   Upgrades: Shader Specialization, GGX Point/Spot Specular, True HDR/sRGB/ACES, State Caching, Frustum Culling
+   Copyright (c) 2026 Mk59 — M3DE Proprietary License */
 (function (global) {
   'use strict';
 
@@ -1636,6 +1684,15 @@ Features:
       this.flatShading = !!params.flatShading;
       this.normalMap = params.normalMap || null;
       this.normalScale = params.normalScale || new Vector2(1, 1);
+      this.roughnessMap = params.roughnessMap || null;
+      this.metalnessMap = params.metalnessMap || null;
+      this.aoMap = params.aoMap || null;
+      this.aoMapIntensity = params.aoMapIntensity !== undefined ? params.aoMapIntensity : 1;
+      this.emissiveMap = params.emissiveMap || null;
+      this.visible = params.visible !== undefined ? params.visible !== false : true;
+      this.polygonOffset = !!params.polygonOffset;
+      this.polygonOffsetFactor = params.polygonOffsetFactor || 0;
+      this.polygonOffsetUnits = params.polygonOffsetUnits || 0;
     }
     clone() {
       const c = new this.constructor();
@@ -1650,6 +1707,11 @@ Features:
       c.flatShading = this.flatShading;
       c.normalMap = this.normalMap;
       c.normalScale = this.normalScale ? this.normalScale.clone() : new Vector2(1, 1);
+      c.roughnessMap = this.roughnessMap;
+      c.metalnessMap = this.metalnessMap;
+      c.aoMap = this.aoMap;
+      c.aoMapIntensity = this.aoMapIntensity;
+      c.emissiveMap = this.emissiveMap;
       return c;
     }
     dispose() {
@@ -2378,21 +2440,78 @@ Features:
     precision highp float;
     void main() {}`;
 
-  const VS = `#version 300 es
-    precision highp float;
-    precision highp int;
+  // --- M3DE v2 Shader Specialization Bitmask ---
+  const SH_USE_MAP         = 1 << 0;
+  const SH_USE_NORMAL_MAP  = 1 << 1;
+  const SH_USE_VCOLOR      = 1 << 2;
+  const SH_USE_BUMP        = 1 << 3;
+  const SH_USE_SHADOW      = 1 << 4;
+  const SH_USE_SPOT_SHADOW = 1 << 5;
+  const SH_USE_ENV         = 1 << 6;
+  const SH_USE_FOG         = 1 << 7;
+  const SH_USE_CLEARCOAT   = 1 << 8;
+  const SH_UNLIT           = 1 << 9;
+  const SH_FLAT            = 1 << 10;
+  const SH_IS_POINT        = 1 << 11;
+  const SH_TONE_ACES       = 1 << 12;
+  const SH_OUTPUT_SRGB     = 1 << 13;
+  const SH_HAS_PT_LIGHTS   = 1 << 14;
+  const SH_USE_ROUGH_MAP   = 1 << 15;
+  const SH_USE_METAL_MAP   = 1 << 16;
+  const SH_USE_AO_MAP      = 1 << 17;
+  const SH_USE_EMISSIVE_MAP= 1 << 18;
+  const SH_USE_ENV_MAP     = 1 << 19;
+
+  function _shaderDefines(mask) {
+    let d = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\n';
+    if (mask & SH_USE_MAP)         d += '#define USE_MAP 1\n';
+    if (mask & SH_USE_NORMAL_MAP)  d += '#define USE_NORMAL_MAP 1\n';
+    if (mask & SH_USE_VCOLOR)      d += '#define USE_VCOLOR 1\n';
+    if (mask & SH_USE_BUMP)        d += '#define USE_BUMP 1\n';
+    if (mask & SH_USE_SHADOW)      d += '#define USE_SHADOW 1\n';
+    if (mask & SH_USE_SPOT_SHADOW) d += '#define USE_SPOT_SHADOW 1\n';
+    if (mask & SH_USE_ENV)         d += '#define USE_ENV 1\n';
+    if (mask & SH_USE_FOG)         d += '#define USE_FOG 1\n';
+    if (mask & SH_USE_CLEARCOAT)   d += '#define USE_CLEARCOAT 1\n';
+    if (mask & SH_UNLIT)           d += '#define UNLIT 1\n';
+    if (mask & SH_FLAT)            d += '#define FLAT_SHADING 1\n';
+    if (mask & SH_IS_POINT)        d += '#define IS_POINT 1\n';
+    if (mask & SH_TONE_ACES)       d += '#define TONE_ACES 1\n';
+    if (mask & SH_OUTPUT_SRGB)     d += '#define OUTPUT_SRGB 1\n';
+    if (mask & SH_HAS_PT_LIGHTS)    d += '#define HAS_PT_LIGHTS 1\n';
+    if (mask & SH_USE_ROUGH_MAP)    d += '#define USE_ROUGH_MAP 1\n';
+    if (mask & SH_USE_METAL_MAP)    d += '#define USE_METAL_MAP 1\n';
+    if (mask & SH_USE_AO_MAP)       d += '#define USE_AO_MAP 1\n';
+    if (mask & SH_USE_EMISSIVE_MAP) d += '#define USE_EMISSIVE_MAP 1\n';
+    if (mask & SH_USE_ENV_MAP)      d += '#define USE_ENV_MAP 1\n';
+    return d;
+  }
+
+  const VS_BODY = `
     layout(location=0) in vec3 aPos;
     layout(location=1) in vec3 aNormal;
     layout(location=2) in vec2 aUv;
     layout(location=3) in vec3 aColor;
-    uniform mat4 uModel, uView, uProj, uLightVP, uSpotLightVP;
+    uniform mat4 uModel, uView, uProj;
     uniform mat3 uNormalMat;
     uniform vec2 uUvRepeat, uUvOffset;
-    uniform float uShadowNormalBias, uPointSize;
-    uniform int uIsPoint;
-    out vec3 vWorldPos, vNormal, vColor;
+    #ifdef USE_SHADOW
+      uniform mat4 uLightVP;
+      uniform float uShadowNormalBias;
+      out vec4 vShadowCoord;
+    #endif
+    #ifdef USE_SPOT_SHADOW
+      uniform mat4 uSpotLightVP;
+      out vec4 vSpotShadowCoord;
+    #endif
+    #ifdef IS_POINT
+      uniform float uPointSize;
+    #endif
+    out vec3 vWorldPos, vNormal;
     out vec2 vUv;
-    out vec4 vShadowCoord, vSpotShadowCoord;
+    #ifdef USE_VCOLOR
+      out vec3 vColor;
+    #endif
     void main() {
       vec4 wp = uModel * vec4(aPos, 1.0);
       vec4 mv = uView * wp;
@@ -2400,58 +2519,194 @@ Features:
       vec3 wn = uNormalMat * aNormal;
       vNormal = dot(wn, wn) > 0.000001 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
       vUv = aUv * uUvRepeat + uUvOffset;
-      vColor = aColor;
-      vShadowCoord = uLightVP * vec4(wp.xyz + vNormal * uShadowNormalBias, 1.0);
-      vSpotShadowCoord = uSpotLightVP * vec4(wp.xyz + vNormal * 0.02, 1.0);
-      if (uIsPoint == 1) {
+      #ifdef USE_VCOLOR
+        vColor = aColor;
+      #endif
+      #ifdef USE_SHADOW
+        vShadowCoord = uLightVP * vec4(wp.xyz + vNormal * uShadowNormalBias, 1.0);
+      #endif
+      #ifdef USE_SPOT_SHADOW
+        vSpotShadowCoord = uSpotLightVP * vec4(wp.xyz + vNormal * 0.02, 1.0);
+      #endif
+      #ifdef IS_POINT
         gl_PointSize = clamp(uPointSize * (280.0 / max(-mv.z, 0.25)), 1.0, 96.0);
-      }
+      #endif
       gl_Position = uProj * mv;
     }`;
 
-  const FS = `#version 300 es
-    precision highp float;
-    precision highp int;
-    precision highp sampler2DShadow;
-    in vec3 vWorldPos, vNormal, vColor;
+  const FS_BODY = `
+    in vec3 vWorldPos, vNormal;
     in vec2 vUv;
-    in vec4 vShadowCoord, vSpotShadowCoord;
+    #ifdef USE_VCOLOR
+      in vec3 vColor;
+    #endif
+    #ifdef USE_SHADOW
+      in vec4 vShadowCoord;
+      uniform sampler2DShadow uShadowMap;
+      uniform float uShadowBias;
+      uniform vec2 uShadowTexelSize;
+      uniform int uReceiveShadow;
+    #endif
+    #ifdef USE_SPOT_SHADOW
+      in vec4 vSpotShadowCoord;
+      uniform sampler2DShadow uSpotShadowMap;
+      uniform vec2 uSpotShadowTexelSize;
+      uniform int uSpotShadowIdx;
+      #ifndef USE_SHADOW
+        uniform int uReceiveShadow;
+      #endif
+    #endif
     uniform vec3 uColor, uEmissive, uCamPos;
-    uniform vec3 uAmbient, uHemiSky, uHemiGround;
-    uniform vec3 uDirDir, uDirColor;
-    uniform vec3 uPtPos[8], uPtColor[8], uPtSpotDir[8];
-    uniform float uPtRange[8], uPtCos[8];
-    uniform float uOpacity, uRoughness, uMetalness, uEmissiveInt, uAlphaTest;
-    uniform float uEnvIntensity, uClearcoat, uClearcoatRoughness, uExposure;
-    uniform int uUnlit, uUseMap, uUseVColor, uToneACES, uUseFog, uFogMode, uFlatShading, uIsPoint, uUseNormalMap;
-    uniform int uUseShadow, uReceiveShadow, uHasEnv, uOutputSRGB, uUseSpotShadow, uSpotShadowIdx;
-    uniform float uShadowBias, uBumpScale, uFogNear, uFogFar, uFogDensity;
-    uniform vec2 uShadowTexelSize, uSpotShadowTexelSize, uNormalScale;
-    uniform vec3 uFogColor, uSkyTop, uSkyHorizon, uSkyGround;
-    uniform sampler2D uMap, uNormalMap;
-    uniform sampler2DShadow uShadowMap, uSpotShadowMap;
+    uniform float uOpacity, uEmissiveInt, uAlphaTest, uExposure;
+    #ifdef USE_MAP
+      uniform sampler2D uMap;
+    #endif
+    #ifdef USE_NORMAL_MAP
+      uniform sampler2D uNormalMap;
+      uniform vec2 uNormalScale;
+    #endif
+    #ifdef USE_ROUGH_MAP
+      uniform sampler2D uRoughnessMap;
+    #endif
+    #ifdef USE_METAL_MAP
+      uniform sampler2D uMetalnessMap;
+    #endif
+    #ifdef USE_AO_MAP
+      uniform sampler2D uAoMap;
+      uniform float uAoMapIntensity;
+    #endif
+    #ifdef USE_EMISSIVE_MAP
+      uniform sampler2D uEmissiveMap;
+    #endif
+    #ifdef USE_BUMP
+      uniform float uBumpScale;
+    #endif
+    #ifndef UNLIT
+      uniform vec3 uAmbient, uHemiSky, uHemiGround;
+      uniform vec3 uDirDir, uDirColor;
+      uniform float uRoughness, uMetalness;
+      #ifdef HAS_PT_LIGHTS
+        uniform vec3 uPtPos[8], uPtColor[8], uPtSpotDir[8];
+        uniform float uPtRange[8], uPtCos[8];
+      #endif
+      #ifdef USE_ENV
+        uniform float uEnvIntensity;
+        uniform vec3 uSkyTop, uSkyHorizon, uSkyGround;
+        #ifdef USE_ENV_MAP
+          uniform sampler2D uEnvMap;
+        #endif
+      #endif
+      #ifdef USE_CLEARCOAT
+        uniform float uClearcoat, uClearcoatRoughness;
+      #endif
+    #endif
+    #ifdef USE_FOG
+      uniform vec3 uFogColor;
+      uniform int uFogMode;
+      uniform float uFogNear, uFogFar, uFogDensity;
+    #endif
     out vec4 fragColor;
-    vec3 toLin(vec3 c) { return uOutputSRGB == 1 ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }
+
+    // Exact IEC 61966-2-1 sRGB <-> Linear transfer
+    vec3 srgbToLinear(vec3 c) {
+      vec3 lo = c / 12.92;
+      vec3 hi = pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4));
+      return mix(hi, lo, step(c, vec3(0.04045)));
+    }
+    vec3 linearToSrgb(vec3 c) {
+      vec3 lo = c * 12.92;
+      vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+      return mix(hi, lo, step(c, vec3(0.0031308)));
+    }
+    vec3 toLin(vec3 c) {
+      #ifdef OUTPUT_SRGB
+        return srgbToLinear(max(c, vec3(0.0)));
+      #else
+        return c;
+      #endif
+    }
+    #ifdef USE_ENV_MAP
+    vec2 dirToEquirectUV(vec3 dir) {
+      vec3 d = normalize(dir);
+      float u = atan(d.z, d.x) / 6.28318530718 + 0.5;
+      float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
+      return vec2(u, v);
+    }
+    vec3 sampleEnvIBL(vec3 dir, float rough) {
+      vec2 uv = dirToEquirectUV(dir);
+      float lod = clamp(rough, 0.0, 1.0) * 6.0;
+      vec3 c = textureLod(uEnvMap, uv, lod).rgb;
+      if (rough > 0.25) {
+        // Soft cross-tap blur for matte/satin reflections even without prefiltered PMREM
+        float off = rough * 0.025;
+        c = c * 0.4 +
+            textureLod(uEnvMap, vec2(uv.x + off, uv.y), lod).rgb * 0.15 +
+            textureLod(uEnvMap, vec2(uv.x - off, uv.y), lod).rgb * 0.15 +
+            textureLod(uEnvMap, vec2(uv.x, clamp(uv.y + off * 0.7, 0.0, 1.0)), lod).rgb * 0.15 +
+            textureLod(uEnvMap, vec2(uv.x, clamp(uv.y - off * 0.7, 0.0, 1.0)), lod).rgb * 0.15;
+      }
+      return toLin(c);
+    }
+    #endif
+    // Stephen Hill / Narkowicz ACES Filmic curve (HDR-ready)
+    vec3 acesFilm(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    #ifndef UNLIT
+    vec3 fresnelSchlick(float cosTheta, vec3 F0) {
+      return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+    }
+    // Cook-Torrance GGX Microfacet Specular (returns specular * ndl)
+    vec3 evalGGX(vec3 N, vec3 V, vec3 L, float rough, vec3 F0, float ndl, float ndv, out vec3 outF) {
+      vec3 H = normalize(L + V);
+      float ndh = max(dot(N, H), 0.0);
+      float vdh = max(dot(V, H), 0.0);
+      outF = fresnelSchlick(vdh, F0);
+      float a = rough * rough;
+      float a2 = a * a;
+      float denom = (ndh * ndh * (a2 - 1.0) + 1.0);
+      float D = a2 / max(3.14159265 * denom * denom, 0.00001);
+      float r = rough + 1.0;
+      float k = (r * r) / 8.0;
+      float Gv = ndv / (ndv * (1.0 - k) + k);
+      float Gl = ndl / (ndl * (1.0 - k) + k);
+      float G = Gv * Gl;
+      // Unclamped HDR microfacet specular with gentle firefly guard at 32.0
+      return min((D * G * outF) / max(4.0 * ndl * ndv, 0.001), vec3(32.0)) * ndl;
+    }
+    #endif
+
     void main() {
       vec3 base = toLin(uColor);
       float alpha = uOpacity;
-      if (uUseVColor == 1) base *= toLin(vColor);
+      #ifdef USE_VCOLOR
+        base *= toLin(vColor);
+      #endif
       float texH = 0.5;
-      vec2 sampleUv = uIsPoint == 1 ? gl_PointCoord : vUv;
-      if (uUseMap == 1) {
+      #ifdef IS_POINT
+        vec2 sampleUv = gl_PointCoord;
+      #else
+        vec2 sampleUv = vUv;
+      #endif
+      #ifdef USE_MAP
         vec4 t = texture(uMap, sampleUv);
         base *= toLin(t.rgb);
         alpha *= t.a;
         texH = dot(t.rgb, vec3(0.299, 0.587, 0.114));
-      } else if (uIsPoint == 1) {
-        float d = length(gl_PointCoord - vec2(0.5));
-        if (d > 0.5) discard;
-      }
+      #elif defined(IS_POINT)
+        if (length(gl_PointCoord - vec2(0.5)) > 0.5) discard;
+      #endif
       if (uAlphaTest > 0.0 && alpha < uAlphaTest) discard;
+
       vec3 col = base;
-      if (uUnlit == 0) {
-        vec3 N = uFlatShading == 1 ? normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos))) : normalize(gl_FrontFacing ? vNormal : -vNormal);
-        if (uUseNormalMap == 1) {
+      #ifndef UNLIT
+        #ifdef FLAT_SHADING
+          vec3 N = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+        #else
+          vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+        #endif
+        #ifdef USE_NORMAL_MAP
           vec3 mapN = texture(uNormalMap, vUv).xyz * 2.0 - 1.0;
           mapN.xy *= uNormalScale;
           vec3 q0 = dFdx(vWorldPos), q1 = dFdy(vWorldPos);
@@ -2465,8 +2720,8 @@ Features:
             float scale = inversesqrt(det);
             N = normalize(T * (mapN.x * scale) + B * (mapN.y * scale) + N2 * mapN.z);
           }
-        }
-        if (uUseMap == 1 && uBumpScale > 0.001 && uIsPoint == 0) {
+        #endif
+        #if defined(USE_MAP) && defined(USE_BUMP) && !defined(IS_POINT)
           vec3 dpdx = dFdx(vWorldPos);
           vec3 dpdy = dFdy(vWorldPos);
           vec2 duvdx = dFdx(sampleUv);
@@ -2485,139 +2740,202 @@ Features:
             float dhdy = dhdu * duvdy.x + dhdv * duvdy.y;
             vec3 r1 = cross(dpdy, N);
             vec3 r2 = cross(N, dpdx);
-            float det = dot(dpdx, r1);
-            if (abs(det) > 0.0000001) {
-              vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2);
-              N = normalize(abs(det) * N - surfGrad * (uBumpScale * 0.12 * bumpAtten));
+            float bdet = dot(dpdx, r1);
+            if (abs(bdet) > 0.0000001) {
+              vec3 surfGrad = sign(bdet) * (dhdx * r1 + dhdy * r2);
+              N = normalize(abs(bdet) * N - surfGrad * (uBumpScale * 0.12 * bumpAtten));
             }
           }
-        }
+        #endif
+
         vec3 V = normalize(uCamPos - vWorldPos);
         float ndv = max(dot(N, V), 0.001);
         float hemiMix = N.y * 0.5 + 0.5;
-        float cavityAO = uHasEnv == 1 ? mix(0.76, 1.0, smoothstep(-0.7, 0.75, N.y)) : 1.0;
-        vec3 lit = (uAmbient * 0.90 + mix(uHemiGround, uHemiSky, hemiMix) * 0.85) * cavityAO;
+        #ifdef USE_ENV
+          float cavityAO = mix(0.76, 1.0, smoothstep(-0.7, 0.75, N.y));
+        #else
+          float cavityAO = 1.0;
+        #endif
+        vec3 ambientTerm = (uAmbient * 0.90 + mix(uHemiGround, uHemiSky, hemiMix) * 0.85) * cavityAO;
+
+        float rough = uRoughness;
+        #ifdef USE_ROUGH_MAP
+          rough *= texture(uRoughnessMap, vUv).g;
+        #endif
+        #if defined(USE_MAP) && defined(USE_BUMP)
+          rough += (0.5 - texH) * 0.16 * clamp(uBumpScale, 0.0, 1.0);
+        #endif
+        rough = clamp(rough, 0.04, 0.98);
+        float metal = uMetalness;
+        #ifdef USE_METAL_MAP
+          metal *= texture(uMetalnessMap, vUv).b;
+        #endif
+        metal = clamp(metal, 0.0, 1.0);
+        #ifdef USE_AO_MAP
+          float aoSample = mix(1.0, texture(uAoMap, vUv).r, clamp(uAoMapIntensity, 0.0, 2.0));
+          ambientTerm *= aoSample;
+        #endif
+        vec3 F0 = mix(vec3(0.04), base, metal);
+
+        // Directional light (GGX Specular + Diffuse)
         vec3 L = normalize(uDirDir);
         float ndl = max(dot(N, L), 0.0);
-        vec3 H = normalize(L + V);
-        float ndh = max(dot(N, H), 0.0);
-        float rough = clamp(uRoughness + (uUseMap == 1 ? (0.5 - texH) * 0.16 * clamp(uBumpScale, 0.0, 1.0) : 0.0), 0.04, 0.98);
-        vec3 F0 = mix(vec3(0.04), base, uMetalness);
-        float vdh = max(dot(V, H), 0.0);
-        vec3 F = F0 + (1.0 - F0) * pow(clamp(1.0 - vdh, 0.0, 1.0), 5.0);
-        vec3 pbrSpec = vec3(0.0);
-        if (uHasEnv == 1) {
-          float a = rough * rough;
-          float a2 = a * a;
-          float denom = (ndh * ndh * (a2 - 1.0) + 1.0);
-          float D = a2 / max(3.14159265 * denom * denom, 0.0001);
-          float k = (rough + 1.0); k = (k * k) / 8.0;
-          float G = (ndl / (ndl * (1.0 - k) + k)) * (ndv / (ndv * (1.0 - k) + k));
-          pbrSpec = min((D * G * F) / max(4.0 * ndl * ndv, 0.05), vec3(4.5)) * ndl * 0.65;
-        } else {
-          float specPow = mix(96.0, 8.0, rough);
-          pbrSpec = F * pow(ndh, specPow) * (1.0 - rough * 0.82) * 0.42;
-        }
         float shadowFactor = 1.0;
-        if (uUseShadow == 1 && uReceiveShadow == 1 && ndl > 0.0) {
-          vec3 proj = (vShadowCoord.xyz / max(vShadowCoord.w, 0.0001)) * 0.5 + 0.5;
-          if (proj.x > 0.005 && proj.x < 0.995 && proj.y > 0.005 && proj.y < 0.995 && proj.z > 0.0 && proj.z < 1.0) {
-            float bias = max(abs(uShadowBias), 0.0014) + 0.0030 * (1.0 - ndl);
-            float refZ = clamp(proj.z - bias, 0.0, 1.0);
-            vec2 stepUv = uShadowTexelSize * 1.15;
-            float sh = 0.0;
-            for (int ox = -1; ox <= 1; ox++) {
-              for (int oy = -1; oy <= 1; oy++) {
-                sh += texture(uShadowMap, vec3(proj.xy + vec2(float(ox), float(oy)) * stepUv, refZ));
+        #ifdef USE_SHADOW
+          if (uReceiveShadow == 1 && ndl > 0.0) {
+            vec3 proj = (vShadowCoord.xyz / max(vShadowCoord.w, 0.0001)) * 0.5 + 0.5;
+            if (proj.x > 0.005 && proj.x < 0.995 && proj.y > 0.005 && proj.y < 0.995 && proj.z > 0.0 && proj.z < 1.0) {
+              float bias = max(abs(uShadowBias), 0.0014) + 0.0032 * (1.0 - ndl);
+              float ang = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+              float sa = sin(ang), ca = cos(ang);
+              mat2 rot = mat2(ca, -sa, sa, ca);
+              #ifdef USE_ENV
+                vec2 rad = uShadowTexelSize * 2.4;
+                const int taps = 16;
+              #else
+                vec2 rad = uShadowTexelSize * 2.15;
+                const int taps = 8;
+              #endif
+              const vec2 vogel[16] = vec2[16](
+                vec2( 0.144,  0.000), vec2(-0.187,  0.167), vec2( 0.028, -0.322), vec2( 0.251,  0.294),
+                vec2(-0.443, -0.036), vec2( 0.329, -0.372), vec2( 0.035,  0.543), vec2(-0.447,  0.372),
+                vec2( 0.608, -0.067), vec2(-0.342, -0.548), vec2(-0.113,  0.669), vec2( 0.558,  0.398),
+                vec2(-0.686, -0.211), vec2( 0.458, -0.597), vec2( 0.078,  0.766), vec2(-0.523,  0.588)
+              );
+              float sh = 0.0;
+              float refZ = max(0.0, proj.z - bias);
+              for (int k = 0; k < taps; k++) {
+                sh += texture(uShadowMap, vec3(proj.xy + (rot * vogel[k]) * rad, refZ));
               }
+              float edge = min(min(proj.x, 1.0 - proj.x), min(proj.y, 1.0 - proj.y));
+              shadowFactor = mix(1.0, sh / float(taps), smoothstep(0.01, 0.14, edge));
             }
-            float edge = min(min(proj.x, 1.0 - proj.x), min(proj.y, 1.0 - proj.y));
-            float fade = smoothstep(0.01, 0.14, edge);
-            shadowFactor = mix(1.0, sh * 0.1111111, fade);
           }
-        }
-        vec3 dirDiff = uDirColor * ndl * shadowFactor;
-        vec3 dirSpec = uDirColor * pbrSpec * shadowFactor;
-        vec3 extraSpec = vec3(0.0);
+        #endif
 
-        if (uHasEnv == 1) {
+        vec3 Fdir = F0;
+        vec3 dirSpec = vec3(0.0);
+        if (ndl > 0.0) {
+          dirSpec = evalGGX(N, V, L, rough, F0, ndl, ndv, Fdir) * uDirColor * shadowFactor;
+        }
+        vec3 kDdir = (vec3(1.0) - Fdir) * (1.0 - metal);
+        vec3 diffuseCol = base * (1.0 - metal) * ambientTerm + base * kDdir * uDirColor * ndl * shadowFactor;
+        vec3 specCol = dirSpec;
+
+        // Environment IBL & Clearcoat
+        #ifdef USE_ENV
           vec3 R = reflect(-V, N);
           float rMix = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
           vec3 sGnd = toLin(uSkyGround);
           vec3 sHor = toLin(uSkyHorizon);
           vec3 sTop = toLin(uSkyTop);
-          vec3 sharpSky = mix(sGnd, mix(sHor, sTop, smoothstep(0.5, 1.0, rMix)), smoothstep(0.42, 0.56, rMix));
-          vec3 softSky = mix(sGnd * 0.9, mix(sHor, sTop, 0.5), rMix);
-          vec3 skyEnv = mix(sharpSky, softSky, rough);
-          float sunGlint = pow(max(dot(R, L), 0.0), mix(96.0, 8.0, rough)) * 0.85 * shadowFactor;
+          #ifdef USE_ENV_MAP
+            vec3 sharpSky = sampleEnvIBL(R, 0.0);
+            vec3 skyEnv = sampleEnvIBL(R, rough);
+            vec3 irrEnv = sampleEnvIBL(N, 0.95);
+            vec3 irrTerm = base * (1.0 - metal) * irrEnv * uEnvIntensity * 0.35;
+            #ifdef USE_AO_MAP
+              irrTerm *= aoSample;
+            #endif
+            diffuseCol += irrTerm;
+          #else
+            vec3 sharpSky = mix(sGnd, mix(sHor, sTop, smoothstep(0.5, 1.0, rMix)), smoothstep(0.42, 0.56, rMix));
+            vec3 softSky = mix(sGnd * 0.9, mix(sHor, sTop, 0.5), rMix);
+            vec3 skyEnv = mix(sharpSky, softSky, rough);
+          #endif
+          float sunGlint = pow(max(dot(R, L), 0.0), mix(128.0, 8.0, rough)) * 0.65 * shadowFactor;
           vec3 envFresnel = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
           float horizonOcc = clamp(1.0 + dot(R, N), 0.0, 1.0);
           horizonOcc *= horizonOcc;
-          extraSpec += (skyEnv * envFresnel + uDirColor * sunGlint * 0.35 * F) * horizonOcc * (1.0 - rough * 0.65) * uEnvIntensity * 0.72;
-          if (uClearcoat > 0.0) {
-            float ccPow = mix(240.0, 28.0, clamp(uClearcoatRoughness, 0.02, 1.0));
-            float ccSpec = pow(ndh, ccPow) * uClearcoat * 0.9 * shadowFactor;
-            extraSpec += uDirColor * ccSpec + sharpSky * pow(1.0 - ndv, 5.0) * uClearcoat * 0.45;
-          }
-          lit += pow(1.0 - ndv, 3.0) * 0.14 * max(toLin(uHemiSky), vec3(0.2));
-        }
+          specCol += (skyEnv * envFresnel + uDirColor * sunGlint * 0.35 * Fdir) * horizonOcc * (1.0 - rough * 0.55) * uEnvIntensity * 0.72;
+          diffuseCol += base * (1.0 - metal) * pow(1.0 - ndv, 3.0) * 0.12 * max(toLin(uHemiSky), vec3(0.2));
+          #ifdef USE_CLEARCOAT
+            float ccRough = clamp(uClearcoatRoughness, 0.02, 1.0);
+            vec3 Fcc;
+            vec3 ccDirSpec = ndl > 0.0 ? evalGGX(N, V, L, ccRough, vec3(0.04), ndl, ndv, Fcc) * uDirColor * shadowFactor : vec3(0.0);
+            specCol += (ccDirSpec + sharpSky * fresnelSchlick(ndv, vec3(0.04))) * uClearcoat;
+          #endif
+        #endif
 
-        lit += dirDiff;
+        // Point & Spot lights — Full GGX Specular + Windowed Inverse-Square Attenuation
+        #ifdef HAS_PT_LIGHTS
         for (int i = 0; i < 8; i++) {
-          if (uPtRange[i] > 0.0) {
+          float r = uPtRange[i];
+          if (r > 0.0) {
             vec3 d = uPtPos[i] - vWorldPos;
             float dist = length(d);
-            float att = clamp(1.0 - dist / uPtRange[i], 0.0, 1.0);
-            att *= att;
-            vec3 pl = d / max(dist, 0.001);
-            float spotFactor = 1.0;
-            if (uPtCos[i] > -0.5) {
-              float c = dot(-pl, normalize(uPtSpotDir[i]));
-              spotFactor = smoothstep(uPtCos[i] - 0.08, uPtCos[i] + 0.08, c);
-            }
-            if (uUseSpotShadow == 1 && uReceiveShadow == 1 && i == uSpotShadowIdx && spotFactor > 0.001 && dot(N, pl) > 0.0) {
-              vec3 sproj = (vSpotShadowCoord.xyz / max(vSpotShadowCoord.w, 0.0001)) * 0.5 + 0.5;
-              if (sproj.x > 0.005 && sproj.x < 0.995 && sproj.y > 0.005 && sproj.y < 0.995 && sproj.z > 0.0 && sproj.z < 1.0) {
-                float sbias = 0.0004 + 0.0008 * (1.0 - max(dot(N, pl), 0.0));
-                float sang = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-                float ssa = sin(sang), sca = cos(sang);
-                mat2 srot = mat2(sca, -ssa, ssa, sca);
-                vec2 srad = uSpotShadowTexelSize * 2.1;
-                const vec2 spoisson[4] = vec2[4](
-                  vec2( 0.720,  0.720), vec2(-0.720,  0.720),
-                  vec2(-0.720, -0.720), vec2( 0.720, -0.720)
-                );
-                float ssh = 0.0;
-                float srefZ = max(0.0, sproj.z - sbias);
-                for (int sk = 0; sk < 4; sk++) {
-                  ssh += texture(uSpotShadowMap, vec3(sproj.xy + (srot * spoisson[sk]) * srad, srefZ));
+            if (dist < r) {
+              float ratio = dist / r;
+              float ratio2 = ratio * ratio;
+              float win = clamp(1.0 - ratio2 * ratio2, 0.0, 1.0);
+              float att = (win * win) / (1.0 + dist * dist * 0.25);
+              vec3 pl = d / max(dist, 0.001);
+              float pndl = max(dot(N, pl), 0.0);
+              if (pndl > 0.0) {
+                float spotFactor = 1.0;
+                if (uPtCos[i] > -0.5) {
+                  float c = dot(-pl, normalize(uPtSpotDir[i]));
+                  spotFactor = smoothstep(uPtCos[i] - 0.08, uPtCos[i] + 0.08, c);
                 }
-                float sedge = min(min(sproj.x, 1.0 - sproj.x), min(sproj.y, 1.0 - sproj.y));
-                spotFactor *= mix(1.0, ssh * 0.25, smoothstep(0.01, 0.12, sedge));
+                #ifdef USE_SPOT_SHADOW
+                  if (uReceiveShadow == 1 && i == uSpotShadowIdx && spotFactor > 0.001) {
+                    vec3 sproj = (vSpotShadowCoord.xyz / max(vSpotShadowCoord.w, 0.0001)) * 0.5 + 0.5;
+                    if (sproj.x > 0.005 && sproj.x < 0.995 && sproj.y > 0.005 && sproj.y < 0.995 && sproj.z > 0.0 && sproj.z < 1.0) {
+                      float sbias = 0.0004 + 0.0008 * (1.0 - pndl);
+                      float sang = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+                      float ssa = sin(sang), sca = cos(sang);
+                      mat2 srot = mat2(sca, -ssa, ssa, sca);
+                      vec2 srad = uSpotShadowTexelSize * 2.1;
+                      const vec2 spoisson[4] = vec2[4](
+                        vec2( 0.720,  0.720), vec2(-0.720,  0.720),
+                        vec2(-0.720, -0.720), vec2( 0.720, -0.720)
+                      );
+                      float ssh = 0.0;
+                      float srefZ = max(0.0, sproj.z - sbias);
+                      for (int sk = 0; sk < 4; sk++) {
+                        ssh += texture(uSpotShadowMap, vec3(sproj.xy + (srot * spoisson[sk]) * srad, srefZ));
+                      }
+                      float sedge = min(min(sproj.x, 1.0 - sproj.x), min(sproj.y, 1.0 - sproj.y));
+                      spotFactor *= mix(1.0, ssh * 0.25, smoothstep(0.01, 0.12, sedge));
+                    }
+                  }
+                #endif
+                vec3 radiance = uPtColor[i] * att * spotFactor;
+                vec3 Fpt;
+                vec3 ptSpec = evalGGX(N, V, pl, rough, F0, pndl, ndv, Fpt);
+                vec3 kDpt = (vec3(1.0) - Fpt) * (1.0 - metal);
+                diffuseCol += base * kDpt * radiance * pndl;
+                specCol += ptSpec * radiance;
               }
             }
-            lit += uPtColor[i] * max(dot(N, pl), 0.0) * att * spotFactor;
           }
         }
-        vec3 kD = (vec3(1.0) - F * (uHasEnv == 1 ? 0.5 : 0.0)) * (1.0 - uMetalness);
-        vec3 diffuseCol = base * kD * lit;
-        vec3 specCol = dirSpec + extraSpec;
-        col = diffuseCol + specCol + toLin(uEmissive) * uEmissiveInt;
-      }
-      if (uUseFog == 1) {
-        float dist = length(uCamPos - vWorldPos);
+        #endif
+
+        vec3 emCol = toLin(uEmissive) * uEmissiveInt;
+        #ifdef USE_EMISSIVE_MAP
+          emCol *= toLin(texture(uEmissiveMap, vUv).rgb);
+        #endif
+        col = diffuseCol + specCol + emCol;
+      #else
+        col = base + toLin(uEmissive) * uEmissiveInt;
+      #endif
+
+      #ifdef USE_FOG
+        float fdist = length(uCamPos - vWorldPos);
         float f = (uFogMode == 1)
-          ? clamp((dist - uFogNear) / max(uFogFar - uFogNear, 0.0001), 0.0, 1.0)
-          : (1.0 - exp(-uFogDensity * dist * uFogDensity * dist));
+          ? clamp((fdist - uFogNear) / max(uFogFar - uFogNear, 0.0001), 0.0, 1.0)
+          : (1.0 - exp(-uFogDensity * fdist * uFogDensity * fdist));
         col = mix(col, toLin(uFogColor), clamp(f, 0.0, 1.0));
-      }
+      #endif
+
       col *= uExposure;
-      if (uToneACES == 1) {
-        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-      }
-      if (uOutputSRGB == 1) {
-        col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
-      }
+      #ifdef TONE_ACES
+        col = acesFilm(col);
+      #endif
+      #ifdef OUTPUT_SRGB
+        col = linearToSrgb(clamp(col, 0.0, 1.0));
+      #endif
       fragColor = vec4(clamp(col, 0.0, 1.0), alpha);
     }`;
 
@@ -2626,14 +2944,17 @@ Features:
       this.domElement = opts.canvas || document.createElement('canvas');
       this.gl = this.domElement.getContext('webgl2', { antialias: opts.antialias !== false, alpha: true })
              || this.domElement.getContext('webgl', { antialias: opts.antialias !== false, alpha: true });
-      this.shadowMap = { enabled: false, type: PCFSoftShadowMap };
+      this.shadowMap = { enabled: false, autoUpdate: true, needsUpdate: true, type: PCFSoftShadowMap };
       this.toneMapping = NoToneMapping;
       this.toneMappingExposure = 1;
       this.outputEncoding = LinearEncoding;
-      this.info = { render: { calls: 0, triangles: 0 } };
+      this.frustumCulling = true;
+      this.info = { render: { calls: 0, triangles: 0, culled: 0, shaderVariants: 0 } };
       this._pr = 1;
       this._w = 300; this._h = 150;
       this._prog = null;
+      this._progCache = new Map(); // bitmask -> { prog, u, frameId }
+      this._frameId = 0;
       this._skyProg = null;
       this._shadowProg = null;
       this._shadowFBO = null;
@@ -2649,7 +2970,81 @@ Features:
       this._su = {};
       this._shu = {};
       this._whiteTex = null;
+      this._vpTmp = new Matrix4();
+      this._frustumPlanes = Array.from({ length: 6 }, () => new Float32Array(4));
+      this._glState = {
+        prog: null,
+        blend: null,
+        depthTest: null,
+        depthMask: null,
+        cullEnabled: null,
+        cullFace: null,
+        activeUnit: -1,
+        textures: [null, null, null, null, null, null, null, null, null]
+      };
       if (this.gl) this._initGL();
+    }
+    _resetStateCache() {
+      const s = this._glState;
+      s.prog = null;
+      s.blend = null;
+      s.depthTest = null;
+      s.depthMask = null;
+      s.cullEnabled = null;
+      s.cullFace = null;
+      s.activeUnit = -1;
+      for (let i = 0; i < s.textures.length; i++) s.textures[i] = null;
+    }
+    _useProgram(prog) {
+      if (this._glState.prog !== prog) {
+        this.gl.useProgram(prog);
+        this._glState.prog = prog;
+      }
+    }
+    _setBlend(on) {
+      const gl = this.gl;
+      if (this._glState.blend !== on) {
+        if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+        else gl.disable(gl.BLEND);
+        this._glState.blend = on;
+      }
+    }
+    _setDepthTest(on) {
+      const gl = this.gl;
+      if (this._glState.depthTest !== on) {
+        if (on) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST);
+        this._glState.depthTest = on;
+      }
+    }
+    _setDepthMask(on) {
+      if (this._glState.depthMask !== on) {
+        this.gl.depthMask(on);
+        this._glState.depthMask = on;
+      }
+    }
+    _setCull(enabled, face) {
+      const gl = this.gl;
+      if (this._glState.cullEnabled !== enabled) {
+        if (enabled) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
+        this._glState.cullEnabled = enabled;
+      }
+      if (enabled && this._glState.cullFace !== face) {
+        gl.cullFace(face);
+        this._glState.cullFace = face;
+      }
+    }
+    _activeUnit(unit) {
+      if (this._glState.activeUnit !== unit) {
+        this.gl.activeTexture(this.gl.TEXTURE0 + unit);
+        this._glState.activeUnit = unit;
+      }
+    }
+    _bindTexUnit(unit, texObj) {
+      if (this._glState.textures[unit] !== texObj) {
+        this._activeUnit(unit);
+        this.gl.bindTexture(this.gl.TEXTURE_2D, texObj);
+        this._glState.textures[unit] = texObj;
+      }
     }
     _compile(type, src) {
       const gl = this.gl;
@@ -2659,25 +3054,52 @@ Features:
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('M3DECore Shader:', gl.getShaderInfoLog(s));
       return s;
     }
+    _getVariant(mask) {
+      let v = this._progCache.get(mask);
+      if (v) return v;
+      const gl = this.gl;
+      const defs = _shaderDefines(mask);
+      const prog = gl.createProgram();
+      const vs = this._compile(gl.VERTEX_SHADER, defs + VS_BODY);
+      const fs = this._compile(gl.FRAGMENT_SHADER, defs + FS_BODY);
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error('M3DECore Link (variant ' + mask + '):', gl.getProgramInfoLog(prog));
+      }
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+
+      const u = {};
+      const names = [
+        'uModel','uView','uProj','uNormalMat','uUvRepeat','uUvOffset',
+        'uColor','uEmissive','uCamPos','uAmbient','uHemiSky','uHemiGround',
+        'uDirDir','uDirColor','uOpacity','uRoughness','uMetalness','uEmissiveInt',
+        'uAlphaTest','uFogColor','uFogMode','uFogNear','uFogFar','uFogDensity',
+        'uMap','uNormalMap','uNormalScale','uRoughnessMap','uMetalnessMap','uAoMap','uAoMapIntensity','uEmissiveMap','uEnvMap','uPointSize',
+        'uLightVP','uShadowMap','uReceiveShadow','uShadowBias','uShadowNormalBias','uShadowTexelSize',
+        'uSpotLightVP','uSpotShadowMap','uSpotShadowIdx','uSpotShadowTexelSize',
+        'uBumpScale','uEnvIntensity','uClearcoat','uClearcoatRoughness','uExposure',
+        'uSkyTop','uSkyHorizon','uSkyGround'
+      ];
+      for (const n of names) u[n] = gl.getUniformLocation(prog, n);
+      if (mask & SH_HAS_PT_LIGHTS) {
+        for (let i = 0; i < 8; i++) {
+          u['uPtPos' + i] = gl.getUniformLocation(prog, `uPtPos[${i}]`);
+          u['uPtColor' + i] = gl.getUniformLocation(prog, `uPtColor[${i}]`);
+          u['uPtRange' + i] = gl.getUniformLocation(prog, `uPtRange[${i}]`);
+          u['uPtSpotDir' + i] = gl.getUniformLocation(prog, `uPtSpotDir[${i}]`);
+          u['uPtCos' + i] = gl.getUniformLocation(prog, `uPtCos[${i}]`);
+        }
+      }
+      v = { prog, u, frameId: -1, mask };
+      this._progCache.set(mask, v);
+      this.info.render.shaderVariants = this._progCache.size;
+      return v;
+    }
     _initGL() {
       const gl = this.gl;
-      const prog = gl.createProgram();
-      gl.attachShader(prog, this._compile(gl.VERTEX_SHADER, VS));
-      gl.attachShader(prog, this._compile(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('M3DECore Link:', gl.getProgramInfoLog(prog));
-      this._prog = prog;
-
-      const names = ['uModel','uView','uProj','uNormalMat','uUvRepeat','uUvOffset','uColor','uEmissive','uCamPos','uAmbient','uHemiSky','uHemiGround','uDirDir','uDirColor','uOpacity','uRoughness','uMetalness','uEmissiveInt','uAlphaTest','uUnlit','uUseMap','uUseVColor','uToneACES','uUseFog','uFlatShading','uFogColor','uFogMode','uFogNear','uFogFar','uFogDensity','uMap','uNormalMap','uUseNormalMap','uNormalScale','uIsPoint','uPointSize','uLightVP','uShadowMap','uUseShadow','uReceiveShadow','uShadowBias','uShadowNormalBias','uShadowTexelSize','uSpotLightVP','uSpotShadowMap','uUseSpotShadow','uSpotShadowIdx','uSpotShadowTexelSize','uBumpScale','uEnvIntensity','uClearcoat','uClearcoatRoughness','uExposure','uHasEnv','uOutputSRGB','uSkyTop','uSkyHorizon','uSkyGround'];
-      for (const n of names) this._u[n] = gl.getUniformLocation(prog, n);
-      for (let i = 0; i < 8; i++) {
-        this._u['uPtPos' + i] = gl.getUniformLocation(prog, `uPtPos[${i}]`);
-        this._u['uPtColor' + i] = gl.getUniformLocation(prog, `uPtColor[${i}]`);
-        this._u['uPtRange' + i] = gl.getUniformLocation(prog, `uPtRange[${i}]`);
-        this._u['uPtSpotDir' + i] = gl.getUniformLocation(prog, `uPtSpotDir[${i}]`);
-        this._u['uPtCos' + i] = gl.getUniformLocation(prog, `uPtCos[${i}]`);
-      }
-
       const sp = gl.createProgram();
       gl.attachShader(sp, this._compile(gl.VERTEX_SHADER, SKY_VS));
       gl.attachShader(sp, this._compile(gl.FRAGMENT_SHADER, SKY_FS));
@@ -2699,6 +3121,12 @@ Features:
       gl.bindTexture(gl.TEXTURE_2D, this._whiteTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
       gl.enable(gl.DEPTH_TEST);
+      this._glState.depthTest = true;
+
+      // Pre-warm base default variant
+      const baseV = this._getVariant(0);
+      this._prog = baseV.prog;
+      this._u = baseV.u;
     }
     setPixelRatio(r) { this._pr = r || 1; this.setSize(this._w, this._h, false); }
     setSize(w, h, updateStyle = true) {
@@ -2706,15 +3134,20 @@ Features:
       this.domElement.width = Math.max(1, Math.round(w * this._pr));
       this.domElement.height = Math.max(1, Math.round(h * this._pr));
       if (updateStyle && this.domElement.style) { this.domElement.style.width = w + 'px'; this.domElement.style.height = h + 'px'; }
-      if (this.gl) this.gl.viewport(0, 0, this.domElement.width, this.domElement.height);
+      if (this.gl) this.gl.viewport(0, 0, this._targetW || this.domElement.width, this._targetH || this.domElement.height);
     }
-    _bindTex(tex) {
+    _bindTex(tex, unit = 0) {
       const gl = this.gl;
-      if (!tex || !tex.image) { gl.bindTexture(gl.TEXTURE_2D, this._whiteTex); return false; }
+      if (!tex || !tex.image) {
+        this._bindTexUnit(unit, this._whiteTex);
+        return false;
+      }
       if (!tex._glTex || tex.needsUpdate) {
         if (!tex._glTex) tex._glTex = gl.createTexture();
         tex._gl = gl;
+        this._activeUnit(unit);
         gl.bindTexture(gl.TEXTURE_2D, tex._glTex);
+        this._glState.textures[unit] = tex._glTex;
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, tex.flipY !== false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tex.image);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, tex.wrapS === RepeatWrapping ? gl.REPEAT : gl.CLAMP_TO_EDGE);
@@ -2735,7 +3168,62 @@ Features:
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         tex.needsUpdate = false;
       } else {
-        gl.bindTexture(gl.TEXTURE_2D, tex._glTex);
+        this._bindTexUnit(unit, tex._glTex);
+      }
+      return true;
+    }
+    _ensureGeoBounds(geo) {
+      if (geo._bsphere && (!geo.attributes.position || !geo.attributes.position.needsUpdate)) return geo._bsphere;
+      const pos = geo.attributes && geo.attributes.position;
+      if (!pos || !pos.array || pos.array.length < 3) return null;
+      const a = pos.array;
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < a.length; i += 3) {
+        const x = a[i], y = a[i + 1], z = a[i + 2];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+      let r2 = 0;
+      for (let i = 0; i < a.length; i += 3) {
+        const dx = a[i] - cx, dy = a[i + 1] - cy, dz = a[i + 2] - cz;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > r2) r2 = d2;
+      }
+      geo._bsphere = { cx, cy, cz, r: Math.sqrt(r2) };
+      return geo._bsphere;
+    }
+    _extractFrustum(proj, viewInv) {
+      this._vpTmp.multiplyMatrices(proj, viewInv);
+      const m = this._vpTmp.elements;
+      const P = this._frustumPlanes;
+      const setP = (i, x, y, z, w) => {
+        const l = Math.hypot(x, y, z) || 1;
+        P[i][0] = x / l; P[i][1] = y / l; P[i][2] = z / l; P[i][3] = w / l;
+      };
+      setP(0, m[3] + m[0], m[7] + m[4], m[11] + m[8],  m[15] + m[12]); // Left
+      setP(1, m[3] - m[0], m[7] - m[4], m[11] - m[8],  m[15] - m[12]); // Right
+      setP(2, m[3] + m[1], m[7] + m[5], m[11] + m[9],  m[15] + m[13]); // Bottom
+      setP(3, m[3] - m[1], m[7] - m[5], m[11] - m[9],  m[15] - m[13]); // Top
+      setP(4, m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]); // Near
+      setP(5, m[3] - m[2], m[7] - m[6], m[11] - m[10], m[15] - m[14]); // Far
+    }
+    _inFrustum(obj, bs) {
+      if (!bs) return true;
+      const e = obj.matrixWorld.elements;
+      const wx = e[0] * bs.cx + e[4] * bs.cy + e[8]  * bs.cz + e[12];
+      const wy = e[1] * bs.cx + e[5] * bs.cy + e[9]  * bs.cz + e[13];
+      const wz = e[2] * bs.cx + e[6] * bs.cy + e[10] * bs.cz + e[14];
+      const sx = Math.hypot(e[0], e[1], e[2]);
+      const sy = Math.hypot(e[4], e[5], e[6]);
+      const sz = Math.hypot(e[8], e[9], e[10]);
+      const wr = bs.r * Math.max(sx, sy, sz);
+      const P = this._frustumPlanes;
+      for (let i = 0; i < 6; i++) {
+        const p = P[i];
+        if (p[0] * wx + p[1] * wy + p[2] * wz + p[3] < -wr) return false;
       }
       return true;
     }
@@ -2746,6 +3234,7 @@ Features:
                     (A.uv && A.uv.needsUpdate) || (A.color && A.color.needsUpdate) ||
                     (geo.index && geo.index.needsUpdate);
       if (geo._glCache && !dirty) return geo._glCache;
+      if (A.position && A.position.needsUpdate) geo._bsphere = null;
       const c = geo._glCache || {
         gl,
         vao: gl.createVertexArray ? gl.createVertexArray() : null,
@@ -2808,6 +3297,7 @@ Features:
       gl.bindTexture(gl.TEXTURE_2D, null);
       this._shadowW = w;
       this._shadowH = h;
+      this._glState.textures[1] = null;
     }
     _ensureSpotShadowTarget(w, h) {
       const gl = this.gl;
@@ -2832,14 +3322,109 @@ Features:
       gl.bindTexture(gl.TEXTURE_2D, null);
       this._spotShadowW = w;
       this._spotShadowH = h;
+      this._glState.textures[2] = null;
+    }
+    _uploadFrameUniforms(v, ctx) {
+      const gl = this.gl;
+      const u = v.u;
+      const mask = v.mask;
+      gl.uniformMatrix4fv(u.uView, false, ctx.view);
+      gl.uniformMatrix4fv(u.uProj, false, ctx.proj);
+      gl.uniform3f(u.uCamPos, ctx.camPos.x, ctx.camPos.y, ctx.camPos.z);
+      gl.uniform1f(u.uExposure, ctx.exposure);
+      if (u.uMap) gl.uniform1i(u.uMap, 0);
+      if (u.uNormalMap) gl.uniform1i(u.uNormalMap, 3);
+      if (u.uRoughnessMap) gl.uniform1i(u.uRoughnessMap, 4);
+      if (u.uMetalnessMap) gl.uniform1i(u.uMetalnessMap, 5);
+      if (u.uAoMap) gl.uniform1i(u.uAoMap, 6);
+      if (u.uEmissiveMap) gl.uniform1i(u.uEmissiveMap, 7);
+      if (u.uEnvMap) gl.uniform1i(u.uEnvMap, 8);
+      if (!(mask & SH_UNLIT)) {
+        gl.uniform3f(u.uAmbient, ctx.amb[0], ctx.amb[1], ctx.amb[2]);
+        gl.uniform3f(u.uHemiSky, ctx.hSky[0], ctx.hSky[1], ctx.hSky[2]);
+        gl.uniform3f(u.uHemiGround, ctx.hGnd[0], ctx.hGnd[1], ctx.hGnd[2]);
+        gl.uniform3f(u.uDirDir, ctx.dDir[0], ctx.dDir[1], ctx.dDir[2]);
+        gl.uniform3f(u.uDirColor, ctx.dCol[0], ctx.dCol[1], ctx.dCol[2]);
+        if (mask & SH_USE_ENV) {
+          gl.uniform3f(u.uSkyTop, ctx.skyTop[0], ctx.skyTop[1], ctx.skyTop[2]);
+          gl.uniform3f(u.uSkyHorizon, ctx.skyHor[0], ctx.skyHor[1], ctx.skyHor[2]);
+          gl.uniform3f(u.uSkyGround, ctx.skyGnd[0], ctx.skyGnd[1], ctx.skyGnd[2]);
+        }
+        if (mask & SH_HAS_PT_LIGHTS) {
+          for (let i = 0; i < 8; i++) {
+            const pt = ctx.pts[i];
+            if (pt) {
+              gl.uniform3f(u['uPtPos' + i], pt.p.x, pt.p.y, pt.p.z);
+              gl.uniform3f(u['uPtColor' + i], pt.c.r * pt.i, pt.c.g * pt.i, pt.c.b * pt.i);
+              gl.uniform1f(u['uPtRange' + i], pt.r);
+              gl.uniform3f(u['uPtSpotDir' + i], pt.sdir[0], pt.sdir[1], pt.sdir[2]);
+              gl.uniform1f(u['uPtCos' + i], pt.scos);
+            } else {
+              gl.uniform1f(u['uPtRange' + i], 0);
+              gl.uniform1f(u['uPtCos' + i], -1);
+            }
+          }
+        }
+        if (mask & SH_USE_SHADOW) {
+          gl.uniform1i(u.uShadowMap, 1);
+          gl.uniformMatrix4fv(u.uLightVP, false, ctx.lightVP.elements);
+          gl.uniform1f(u.uShadowBias, ctx.shadowBias);
+          gl.uniform1f(u.uShadowNormalBias, ctx.shadowNormalBias);
+          gl.uniform2f(u.uShadowTexelSize, 1 / this._shadowW, 1 / this._shadowH);
+        }
+        if (mask & SH_USE_SPOT_SHADOW) {
+          gl.uniform1i(u.uSpotShadowMap, 2);
+          gl.uniform1i(u.uSpotShadowIdx, ctx.spotShadowIdx);
+          gl.uniformMatrix4fv(u.uSpotLightVP, false, ctx.spotLightVP.elements);
+          gl.uniform2f(u.uSpotShadowTexelSize, 1 / this._spotShadowW, 1 / this._spotShadowH);
+        }
+      }
+      if (mask & SH_USE_FOG) {
+        gl.uniform3f(u.uFogColor, ctx.fogColor.r, ctx.fogColor.g, ctx.fogColor.b);
+        gl.uniform1i(u.uFogMode, ctx.fogMode);
+        gl.uniform1f(u.uFogNear, ctx.fogNear);
+        gl.uniform1f(u.uFogFar, ctx.fogFar);
+        gl.uniform1f(u.uFogDensity, ctx.fogDensity);
+      }
+      v.frameId = this._frameId;
+    }
+    _computeMask(obj, mat, geo, frameFlags) {
+      let m = frameFlags;
+      if (mat.isUnlit) m |= SH_UNLIT;
+      if (mat.flatShading) m |= SH_FLAT;
+      if (obj.isPoints) m |= SH_IS_POINT;
+      if (mat.map && mat.map.image) m |= SH_USE_MAP;
+      if (mat.vertexColors && geo.attributes.color) m |= SH_USE_VCOLOR;
+      if (!(m & SH_UNLIT)) {
+        if (mat.normalMap && mat.normalMap.image) m |= SH_USE_NORMAL_MAP;
+        if (mat.roughnessMap && mat.roughnessMap.image) m |= SH_USE_ROUGH_MAP;
+        if (mat.metalnessMap && mat.metalnessMap.image) m |= SH_USE_METAL_MAP;
+        if (mat.aoMap && mat.aoMap.image) m |= SH_USE_AO_MAP;
+        if (mat.emissiveMap && mat.emissiveMap.image) m |= SH_USE_EMISSIVE_MAP;
+        const bs = mat.bumpScale !== undefined ? mat.bumpScale : this.bumpScale;
+        if ((m & SH_USE_MAP) && bs > 0.001 && !obj.isPoints) m |= SH_USE_BUMP;
+        if (mat.clearcoat > 0) m |= SH_USE_CLEARCOAT;
+      } else {
+        m &= ~(SH_USE_SHADOW | SH_USE_SPOT_SHADOW | SH_USE_ENV | SH_USE_ENV_MAP | SH_HAS_PT_LIGHTS | SH_USE_ROUGH_MAP | SH_USE_METAL_MAP | SH_USE_AO_MAP | SH_USE_EMISSIVE_MAP);
+      }
+      return m;
     }
     render(scene, camera) {
       const gl = this.gl;
       if (!gl) return;
+      this._frameId++;
+      this._resetStateCache();
       this.info.render.calls = 0;
       this.info.render.triangles = 0;
+      this.info.render.culled = 0;
       scene.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
+      if (camera.matrixWorldInverse && camera.matrixWorld) {
+        camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      }
+      if (this.frustumCulling) {
+        this._extractFrustum(camera.projectionMatrix, camera.matrixWorldInverse);
+      }
 
       let amb = [0, 0, 0], hSky = [0, 0, 0], hGnd = [0, 0, 0];
       let dDir = [0, 0, 0], dCol = [0, 0, 0], hasLight = false, shadowLight = null, spotShadowLight = null, spotShadowIdx = -1;
@@ -2875,7 +3460,7 @@ Features:
           }
           if (o.isSpotLight && o.castShadow && o.intensity > 0 && !spotShadowLight) { spotShadowLight = o; spotShadowIdx = pts.length; }
           pts.push({ p, c: o.color, i: o.intensity, r: o.distance || 30, sdir, scos });
-        } else if ((o.isMesh || o.isLineSegments || o.isLine) && o.geometry && o.material) {
+        } else if ((o.isMesh || o.isLineSegments || o.isLine || o.isSprite || o.isPoints) && o.geometry && o.material) {
           draws.push(o);
         }
       });
@@ -2883,7 +3468,8 @@ Features:
       if (!this._lvpTmp) this._lvpTmp = new Matrix4();
       const lightVP = this._lvpTmp;
       const useShadow = !!(this.shadowMap.enabled && shadowLight && shadowLight.shadow && shadowLight.shadow.camera);
-      if (useShadow) {
+      const _updateDirShadow = useShadow && (this.shadowMap.autoUpdate !== false || this.shadowMap.needsUpdate || !this._shadowTex);
+      if (_updateDirShadow) {
         const sc = shadowLight.shadow.camera;
         const lp = shadowLight.getWorldPosition();
         if (shadowLight.target && !shadowLight.target.parent) shadowLight.target.updateMatrixWorld(true);
@@ -2902,22 +3488,20 @@ Features:
         gl.bindFramebuffer(gl.FRAMEBUFFER, this._shadowFBO);
         gl.viewport(0, 0, this._shadowW, this._shadowH);
         gl.colorMask(false, false, false, false);
-        gl.enable(gl.DEPTH_TEST);
-        gl.depthMask(true);
+        this._setDepthTest(true);
+        this._setDepthMask(true);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1.2, 2.0);
-        gl.disable(gl.CULL_FACE);
-
-        gl.useProgram(this._shadowProg);
+        this._setCull(false, gl.BACK);
+        this._useProgram(this._shadowProg);
         gl.uniformMatrix4fv(this._shu.uLightVP, false, lightVP.elements);
 
         for (const obj of draws) {
-          if (!obj.castShadow || obj.isLineSegments) continue;
+          if (!obj.castShadow || obj.isLineSegments || obj.isLine || obj.isPoints || obj.isSprite) continue;
           const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
           if (!mat || mat.isShaderMaterial || mat.visible === false || (mat.transparent && mat.opacity < 0.25)) continue;
-          const geo = obj.geometry;
-          const cache = this._uploadGeo(geo);
+          const cache = this._uploadGeo(obj.geometry);
           if (!cache || cache.vertCount === 0) continue;
           gl.uniformMatrix4fv(this._shu.uModel, false, obj.matrixWorld.elements);
           if (cache.vao && gl.bindVertexArray) gl.bindVertexArray(cache.vao);
@@ -2933,13 +3517,14 @@ Features:
         gl.bindFramebuffer(gl.FRAMEBUFFER, this._defaultFBO || null);
         gl.colorMask(true, true, true, true);
         gl.disable(gl.POLYGON_OFFSET_FILL);
-        gl.viewport(0, 0, this.domElement.width, this.domElement.height);
+        gl.viewport(0, 0, this._targetW || this.domElement.width, this._targetH || this.domElement.height);
       }
 
       if (!this._slvpTmp) this._slvpTmp = new Matrix4();
       const spotLightVP = this._slvpTmp;
       const useSpotShadow = !!(this.shadowMap.enabled && spotShadowLight && spotShadowLight.shadow && spotShadowLight.shadow.camera);
-      if (useSpotShadow) {
+      const _updateSpotShadow = useSpotShadow && (this.shadowMap.autoUpdate !== false || this.shadowMap.needsUpdate || !this._spotShadowTex);
+      if (_updateSpotShadow) {
         const ssc = spotShadowLight.shadow.camera;
         const slp = spotShadowLight.getWorldPosition();
         if (spotShadowLight.target && !spotShadowLight.target.parent) spotShadowLight.target.updateMatrixWorld(true);
@@ -2956,16 +3541,16 @@ Features:
         gl.bindFramebuffer(gl.FRAMEBUFFER, this._spotShadowFBO);
         gl.viewport(0, 0, this._spotShadowW, this._spotShadowH);
         gl.colorMask(false, false, false, false);
-        gl.enable(gl.DEPTH_TEST);
-        gl.depthMask(true);
+        this._setDepthTest(true);
+        this._setDepthMask(true);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1.2, 2.0);
-        gl.disable(gl.CULL_FACE);
-        gl.useProgram(this._shadowProg);
+        this._setCull(false, gl.BACK);
+        this._useProgram(this._shadowProg);
         gl.uniformMatrix4fv(this._shu.uLightVP, false, spotLightVP.elements);
         for (const obj of draws) {
-          if (!obj.castShadow || obj.isLineSegments) continue;
+          if (!obj.castShadow || obj.isLineSegments || obj.isLine || obj.isPoints || obj.isSprite) continue;
           const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
           if (!mat || mat.isShaderMaterial || mat.visible === false || (mat.transparent && mat.opacity < 0.25)) continue;
           const cache = this._uploadGeo(obj.geometry);
@@ -2979,8 +3564,9 @@ Features:
         gl.bindFramebuffer(gl.FRAMEBUFFER, this._defaultFBO || null);
         gl.colorMask(true, true, true, true);
         gl.disable(gl.POLYGON_OFFSET_FILL);
-        gl.viewport(0, 0, this.domElement.width, this.domElement.height);
+        gl.viewport(0, 0, this._targetW || this.domElement.width, this._targetH || this.domElement.height);
       }
+      if (_updateDirShadow || _updateSpotShadow) this.shadowMap.needsUpdate = false;
 
       const bg = scene.background;
       if (bg && bg.isColor) gl.clearColor(bg.r, bg.g, bg.b, 1);
@@ -2988,38 +3574,18 @@ Features:
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       if (bg && bg.isTexture && bg.image && this._skyProg) {
-        gl.useProgram(this._skyProg);
-        gl.disable(gl.CULL_FACE);
-        gl.depthMask(false);
+        this._useProgram(this._skyProg);
+        this._setCull(false, gl.BACK);
+        this._setDepthMask(false);
         gl.depthFunc(gl.LEQUAL);
         gl.uniformMatrix4fv(this._su.uInvProj, false, camera.projectionMatrixInverse.elements);
         gl.uniformMatrix4fv(this._su.uCamWorld, false, camera.matrixWorld.elements);
-        this._bindTex(bg);
+        this._bindTex(bg, 0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.depthMask(true);
+        this._setDepthMask(true);
         gl.depthFunc(gl.LESS);
         this.info.render.calls++;
       }
-
-      gl.useProgram(this._prog);
-      const u = this._u;
-      gl.uniformMatrix4fv(u.uView, false, camera.matrixWorldInverse.elements);
-      gl.uniformMatrix4fv(u.uProj, false, camera.projectionMatrix.elements);
-      const camPos = camera.getWorldPosition();
-      gl.uniform3f(u.uCamPos, camPos.x, camPos.y, camPos.z);
-      gl.uniform1i(u.uToneACES, this.toneMapping === ACESFilmicToneMapping ? 1 : 0);
-      gl.uniform1f(u.uExposure, this.toneMappingExposure !== undefined ? this.toneMappingExposure : 1);
-      gl.uniform1i(u.uOutputSRGB, (this.outputEncoding === sRGBEncoding || this.outputEncoding === SRGBColorSpace) ? 1 : 0);
-      gl.uniform1i(u.uHasEnv, scene.environment ? 1 : 0);
-      const _bgc = (scene.background && scene.background.isColor) ? scene.background : null;
-      const _st = scene.userData && scene.userData._skyIblTop ? scene.userData._skyIblTop : (_bgc ? [_bgc.r, _bgc.g, _bgc.b] : [0.55, 0.78, 1.0]);
-      const _sh = scene.userData && scene.userData._skyIblHor ? scene.userData._skyIblHor : (_bgc ? [Math.min(1, _bgc.r + 0.15), Math.min(1, _bgc.g + 0.15), Math.min(1, _bgc.b + 0.15)] : [0.85, 0.92, 0.99]);
-      const _sg = scene.userData && scene.userData._skyIblGnd ? scene.userData._skyIblGnd : [0.28, 0.34, 0.27];
-      gl.uniform3f(u.uSkyTop, _st[0], _st[1], _st[2]);
-      gl.uniform3f(u.uSkyHorizon, _sh[0], _sh[1], _sh[2]);
-      gl.uniform3f(u.uSkyGround, _sg[0], _sg[1], _sg[2]);
-
-
 
       if (!hasLight) {
         amb = [0.35, 0.35, 0.38];
@@ -3029,73 +3595,85 @@ Features:
         dDir = [0, 1, 0];
       }
 
-      gl.uniform3f(u.uAmbient, amb[0], amb[1], amb[2]);
-      gl.uniform3f(u.uHemiSky, hSky[0], hSky[1], hSky[2]);
-      gl.uniform3f(u.uHemiGround, hGnd[0], hGnd[1], hGnd[2]);
-      gl.uniform3f(u.uDirDir, dDir[0], dDir[1], dDir[2]);
-      gl.uniform3f(u.uDirColor, dCol[0], dCol[1], dCol[2]);
-      for (let i = 0; i < 8; i++) {
-        const pt = pts[i];
-        if (pt) {
-          gl.uniform3f(u['uPtPos' + i], pt.p.x, pt.p.y, pt.p.z);
-          gl.uniform3f(u['uPtColor' + i], pt.c.r * pt.i, pt.c.g * pt.i, pt.c.b * pt.i);
-          gl.uniform1f(u['uPtRange' + i], pt.r);
-          gl.uniform3f(u['uPtSpotDir' + i], pt.sdir[0], pt.sdir[1], pt.sdir[2]);
-          gl.uniform1f(u['uPtCos' + i], pt.scos);
-        } else {
-          gl.uniform1f(u['uPtRange' + i], 0);
-          gl.uniform1f(u['uPtCos' + i], -1);
+      const _bgc = (scene.background && scene.background.isColor) ? scene.background : null;
+      const frameCtx = {
+        view: camera.matrixWorldInverse.elements,
+        proj: camera.projectionMatrix.elements,
+        camPos: camera.getWorldPosition(),
+        exposure: this.toneMappingExposure !== undefined ? this.toneMappingExposure : 1,
+        amb, hSky, hGnd, dDir, dCol, pts,
+        skyTop: scene.userData && scene.userData._skyIblTop ? scene.userData._skyIblTop : (_bgc ? [_bgc.r, _bgc.g, _bgc.b] : [0.55, 0.78, 1.0]),
+        skyHor: scene.userData && scene.userData._skyIblHor ? scene.userData._skyIblHor : (_bgc ? [Math.min(1, _bgc.r + 0.15), Math.min(1, _bgc.g + 0.15), Math.min(1, _bgc.b + 0.15)] : [0.85, 0.92, 0.99]),
+        skyGnd: scene.userData && scene.userData._skyIblGnd ? scene.userData._skyIblGnd : [0.28, 0.34, 0.27],
+        lightVP,
+        shadowBias: shadowLight && shadowLight.shadow ? (shadowLight.shadow.bias || 0) : 0,
+        shadowNormalBias: shadowLight && shadowLight.shadow ? (shadowLight.shadow.normalBias || 0) : 0,
+        spotLightVP,
+        spotShadowIdx,
+        fogColor: scene.fog ? scene.fog.color : null,
+        fogMode: scene.fog ? ((!scene.fog.isFogExp2 && scene.fog.near !== undefined && scene.fog.far !== undefined) ? 1 : 0) : 0,
+        fogNear: scene.fog && scene.fog.near !== undefined ? scene.fog.near : 1,
+        fogFar: scene.fog && scene.fog.far !== undefined ? scene.fog.far : 100,
+        fogDensity: scene.fog ? (scene.fog.density || 0.015) : 0.015
+      };
+
+      let frameFlags = 0;
+      if (this.toneMapping === ACESFilmicToneMapping) frameFlags |= SH_TONE_ACES;
+      if (this.outputEncoding === sRGBEncoding || this.outputEncoding === SRGBColorSpace) frameFlags |= SH_OUTPUT_SRGB;
+      let _envTex = null;
+      if (scene.environment) {
+        frameFlags |= SH_USE_ENV;
+        if (scene.environment.isTexture && scene.environment.image) _envTex = scene.environment;
+        else if (scene.background && scene.background.isTexture && scene.background.image) _envTex = scene.background;
+        if (_envTex) {
+          this._bindTex(_envTex, 8);
+          frameFlags |= SH_USE_ENV_MAP;
         }
       }
-
-      if (scene.fog) {
-        gl.uniform1i(u.uUseFog, 1);
-        gl.uniform3f(u.uFogColor, scene.fog.color.r, scene.fog.color.g, scene.fog.color.b);
-        const isLin = !scene.fog.isFogExp2 && scene.fog.near !== undefined && scene.fog.far !== undefined;
-        gl.uniform1i(u.uFogMode, isLin ? 1 : 0);
-        gl.uniform1f(u.uFogNear, scene.fog.near !== undefined ? scene.fog.near : 1);
-        gl.uniform1f(u.uFogFar, scene.fog.far !== undefined ? scene.fog.far : 100);
-        gl.uniform1f(u.uFogDensity, scene.fog.density || 0.015);
-      } else gl.uniform1i(u.uUseFog, 0);
-
-      gl.uniform1i(u.uMap, 0);
-      gl.uniform1i(u.uShadowMap, 1);
-      gl.uniform1i(u.uUseShadow, useShadow ? 1 : 0);
+      if (scene.fog) frameFlags |= SH_USE_FOG;
+      if (pts.length > 0) frameFlags |= SH_HAS_PT_LIGHTS;
       if (useShadow) {
-        gl.uniformMatrix4fv(u.uLightVP, false, lightVP.elements);
-        gl.uniform1f(u.uShadowBias, shadowLight.shadow.bias || 0);
-        gl.uniform1f(u.uShadowNormalBias, shadowLight.shadow.normalBias || 0);
-        gl.uniform2f(u.uShadowTexelSize, 1 / this._shadowW, 1 / this._shadowH);
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, this._shadowTex);
-        gl.activeTexture(gl.TEXTURE0);
-      } else {
-        gl.uniform1f(u.uShadowNormalBias, 0);
-        if (!this._shadowTex) this._ensureShadowTarget(256, 256);
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, this._shadowTex);
-        gl.activeTexture(gl.TEXTURE0);
+        frameFlags |= SH_USE_SHADOW;
+        this._bindTexUnit(1, this._shadowTex);
       }
-      gl.uniform1i(u.uSpotShadowMap, 2);
-      gl.uniform1i(u.uUseSpotShadow, useSpotShadow ? 1 : 0);
-      gl.uniform1i(u.uSpotShadowIdx, spotShadowIdx);
       if (useSpotShadow) {
-        gl.uniformMatrix4fv(u.uSpotLightVP, false, spotLightVP.elements);
-        gl.uniform2f(u.uSpotShadowTexelSize, 1 / this._spotShadowW, 1 / this._spotShadowH);
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, this._spotShadowTex);
-        gl.activeTexture(gl.TEXTURE0);
-      } else {
-        if (!this._spotShadowTex) this._ensureSpotShadowTarget(256, 256);
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, this._spotShadowTex);
-        gl.activeTexture(gl.TEXTURE0);
+        frameFlags |= SH_USE_SPOT_SHADOW;
+        this._bindTexUnit(2, this._spotShadowTex);
       }
 
-      draws.sort((a, b) => (a.renderOrder - b.renderOrder) || ((a.material.transparent ? 1 : 0) - (b.material.transparent ? 1 : 0)));
+      // Frustum culling + pre-compute shader mask for sorting
+      const camPos = frameCtx.camPos;
+      const items = [];
+      for (const obj of draws) {
+        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const geo = obj.geometry;
+        if (!mat || mat.visible === false || !geo || !geo.attributes || !geo.attributes.position) continue;
+        if (this.frustumCulling && obj.frustumCulled !== false && !obj.isSprite && !obj.isLine && !obj.isLineSegments) {
+          const bs = this._ensureGeoBounds(geo);
+          if (!this._inFrustum(obj, bs)) {
+            this.info.render.culled++;
+            continue;
+          }
+        }
+        const isTrans = !!(mat.transparent || mat.opacity < 1);
+        const mask = (mat.type === 'ShaderMaterial') ? -1 : this._computeMask(obj, mat, geo, frameFlags);
+        const me = obj.matrixWorld.elements;
+        const dx = me[12] - camPos.x, dy = me[13] - camPos.y, dz = me[14] - camPos.z;
+        items.push({ obj, mat, geo, isTrans, mask, dist2: dx * dx + dy * dy + dz * dz });
+      }
+
+      // Sort: renderOrder -> opaque before transparent -> opaque by shader mask (min state churn), transparent back-to-front
+      items.sort((a, b) => {
+        if (a.obj.renderOrder !== b.obj.renderOrder) return a.obj.renderOrder - b.obj.renderOrder;
+        if (a.isTrans !== b.isTrans) return a.isTrans ? 1 : -1;
+        if (a.isTrans) return b.dist2 - a.dist2;
+        return a.mask - b.mask;
+      });
+
       if (!this._nmTmp) this._nmTmp = new Matrix3();
       const nm = this._nmTmp;
 
+      let geoRef = null;
       const drawGeom = (cache, wire) => {
         if (cache.vao && gl.bindVertexArray) gl.bindVertexArray(cache.vao);
         if (wire) {
@@ -3129,23 +3707,21 @@ Features:
         if (cache.vao && gl.bindVertexArray) gl.bindVertexArray(null);
       };
 
-      let geoRef = null;
-      for (const obj of draws) {
-        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-        const geo = obj.geometry;
-        if (!mat || !geo || !geo.attributes || !geo.attributes.position) continue;
+      for (const it of items) {
+        const { obj, mat, geo, isTrans, mask } = it;
         geoRef = geo;
         const cache = this._uploadGeo(geo);
         if (!cache.vertCount) continue;
 
-        if (mat.transparent || mat.opacity < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
-        else gl.disable(gl.BLEND);
-        if (mat.depthTest === false) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
-        gl.depthMask(mat.depthWrite !== false);
-        if (mat.side === DoubleSide) gl.disable(gl.CULL_FACE);
-        else { gl.enable(gl.CULL_FACE); gl.cullFace(mat.side === BackSide ? gl.FRONT : gl.BACK); }
+        this._setBlend(isTrans);
+        this._setDepthTest(mat.depthTest !== false);
+        this._setDepthMask(mat.depthWrite !== false);
+        if (mat.side === DoubleSide) this._setCull(false, gl.BACK);
+        else this._setCull(true, mat.side === BackSide ? gl.FRONT : gl.BACK);
+        if (mat.polygonOffset && (mat.polygonOffsetFactor || mat.polygonOffsetUnits)) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(mat.polygonOffsetFactor || 0, mat.polygonOffsetUnits || 0); }
+        else { gl.disable(gl.POLYGON_OFFSET_FILL); }
 
-        if (mat.type === 'ShaderMaterial' && mat.vertexShader && mat.fragmentShader) {
+        if (mask === -1 && mat.vertexShader && mat.fragmentShader) {
           if (!mat._customProg) {
             const vHead = '#version 300 es\nprecision highp float;\nlayout(location=0) in vec3 position;\nlayout(location=1) in vec3 normal;\nlayout(location=2) in vec2 uv;\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\n#define varying out\n';
             const fHead = '#version 300 es\nprecision highp float;\nout vec4 _m3deOut;\n#define varying in\n#define gl_FragColor _m3deOut\n#define texture2D texture\n';
@@ -3164,21 +3740,35 @@ Features:
             mat._customLocs = locs;
           }
           const locs = mat._customLocs;
-          gl.useProgram(mat._customProg);
+          this._useProgram(mat._customProg);
           gl.uniformMatrix4fv(locs.modelMatrix, false, obj.matrixWorld.elements);
-          gl.uniformMatrix4fv(locs.viewMatrix, false, camera.matrixWorldInverse.elements);
-          gl.uniformMatrix4fv(locs.projectionMatrix, false, camera.projectionMatrix.elements);
+          gl.uniformMatrix4fv(locs.viewMatrix, false, frameCtx.view);
+          gl.uniformMatrix4fv(locs.projectionMatrix, false, frameCtx.proj);
+          let _cTexUnit = 0;
           for (const [uk, uv] of Object.entries(mat.uniforms || {})) {
             const loc = locs[uk] !== undefined ? locs[uk] : (locs[uk] = gl.getUniformLocation(mat._customProg, uk));
             if (!loc || !uv) continue;
             const val = uv.value;
             if (typeof val === 'number') gl.uniform1f(loc, val);
             else if (val && val.isVector3) gl.uniform3f(loc, val.x, val.y, val.z);
+            else if (val && val.isVector2) gl.uniform2f(loc, val.x, val.y);
+            else if (val && val.isColor) gl.uniform3f(loc, val.r, val.g, val.b);
+            else if (val && val.isTexture) {
+              this._bindTex(val, _cTexUnit);
+              gl.uniform1i(loc, _cTexUnit);
+              _cTexUnit++;
+            }
           }
           drawGeom(cache, false);
-          gl.useProgram(this._prog);
           continue;
         }
+
+        const v = this._getVariant(mask);
+        this._useProgram(v.prog);
+        if (v.frameId !== this._frameId) {
+          this._uploadFrameUniforms(v, frameCtx);
+        }
+        const u = v.u;
 
         let modelElems = obj.matrixWorld.elements;
         if (obj.isSprite) {
@@ -3200,39 +3790,48 @@ Features:
         gl.uniformMatrix4fv(u.uModel, false, modelElems);
         nm.getNormalMatrix(obj.matrixWorld);
         gl.uniformMatrix3fv(u.uNormalMat, false, nm.elements);
-        gl.uniform1i(u.uIsPoint, obj.isPoints ? 1 : 0);
-        gl.uniform1f(u.uPointSize, (mat.size !== undefined ? mat.size : 0.2) * (this._pr || 1));
         gl.uniform3f(u.uColor, mat.color.r, mat.color.g, mat.color.b);
         gl.uniform3f(u.uEmissive, mat.emissive.r, mat.emissive.g, mat.emissive.b);
         gl.uniform1f(u.uEmissiveInt, mat.emissiveIntensity || 1);
         gl.uniform1f(u.uOpacity, mat.opacity !== undefined ? mat.opacity : 1);
         gl.uniform1f(u.uAlphaTest, mat.alphaTest || 0);
-        gl.uniform1f(u.uRoughness, mat.roughness !== undefined ? mat.roughness : 0.6);
-        gl.uniform1f(u.uBumpScale, mat.bumpScale !== undefined ? mat.bumpScale : (this.bumpScale !== undefined ? this.bumpScale : 0.0));
-        gl.uniform1f(u.uMetalness, mat.metalness !== undefined ? mat.metalness : 0.1);
-        gl.uniform1f(u.uEnvIntensity, mat.envMapIntensity !== undefined ? mat.envMapIntensity : 1);
-        gl.uniform1f(u.uClearcoat, mat.clearcoat || 0);
-        gl.uniform1f(u.uClearcoatRoughness, mat.clearcoatRoughness !== undefined ? mat.clearcoatRoughness : 0.4);
-        gl.uniform1i(u.uUnlit, mat.isUnlit ? 1 : 0);
-        gl.uniform1i(u.uFlatShading, mat.flatShading ? 1 : 0);
-        gl.uniform1i(u.uUseVColor, (mat.vertexColors && geo.attributes.color) ? 1 : 0);
-        gl.uniform1i(u.uReceiveShadow, obj.receiveShadow ? 1 : 0);
 
-        const hasMap = this._bindTex(mat.map);
-        gl.uniform1i(u.uUseMap, hasMap ? 1 : 0);
-        if (mat.map) {
+        if (mask & SH_IS_POINT) {
+          gl.uniform1f(u.uPointSize, (mat.size !== undefined ? mat.size : 0.2) * (this._pr || 1));
+        }
+        if (!(mask & SH_UNLIT)) {
+          gl.uniform1f(u.uRoughness, mat.roughness !== undefined ? mat.roughness : 0.6);
+          gl.uniform1f(u.uMetalness, mat.metalness !== undefined ? mat.metalness : 0.1);
+          if (mask & SH_USE_SHADOW) gl.uniform1i(u.uReceiveShadow, obj.receiveShadow ? 1 : 0);
+          else if (mask & SH_USE_SPOT_SHADOW) gl.uniform1i(u.uReceiveShadow, obj.receiveShadow ? 1 : 0);
+          if (mask & SH_USE_ENV) gl.uniform1f(u.uEnvIntensity, mat.envMapIntensity !== undefined ? mat.envMapIntensity : 1);
+          if (mask & SH_USE_CLEARCOAT) {
+            gl.uniform1f(u.uClearcoat, mat.clearcoat || 0);
+            gl.uniform1f(u.uClearcoatRoughness, mat.clearcoatRoughness !== undefined ? mat.clearcoatRoughness : 0.4);
+          }
+          if (mask & SH_USE_BUMP) {
+            gl.uniform1f(u.uBumpScale, mat.bumpScale !== undefined ? mat.bumpScale : this.bumpScale);
+          }
+          if (mask & SH_USE_NORMAL_MAP) {
+            this._bindTex(mat.normalMap, 3);
+            gl.uniform2f(u.uNormalScale, mat.normalScale ? mat.normalScale.x : 1, mat.normalScale ? mat.normalScale.y : 1);
+          }
+          if (mask & SH_USE_ROUGH_MAP) this._bindTex(mat.roughnessMap, 4);
+          if (mask & SH_USE_METAL_MAP) this._bindTex(mat.metalnessMap, 5);
+          if (mask & SH_USE_AO_MAP) {
+            this._bindTex(mat.aoMap, 6);
+            gl.uniform1f(u.uAoMapIntensity, mat.aoMapIntensity !== undefined ? mat.aoMapIntensity : 1);
+          }
+          if (mask & SH_USE_EMISSIVE_MAP) this._bindTex(mat.emissiveMap, 7);
+        }
+        if (mask & SH_USE_MAP) {
+          this._bindTex(mat.map, 0);
           gl.uniform2f(u.uUvRepeat, mat.map.repeat.x, mat.map.repeat.y);
           gl.uniform2f(u.uUvOffset, mat.map.offset.x, mat.map.offset.y);
-        } else { gl.uniform2f(u.uUvRepeat, 1, 1); gl.uniform2f(u.uUvOffset, 0, 0); }
-        let hasNrm = false;
-        if (mat.normalMap) {
-          gl.activeTexture(gl.TEXTURE3);
-          hasNrm = this._bindTex(mat.normalMap);
-          gl.activeTexture(gl.TEXTURE0);
+        } else {
+          gl.uniform2f(u.uUvRepeat, 1, 1);
+          gl.uniform2f(u.uUvOffset, 0, 0);
         }
-        gl.uniform1i(u.uNormalMap, 3);
-        gl.uniform1i(u.uUseNormalMap, hasNrm ? 1 : 0);
-        gl.uniform2f(u.uNormalScale, mat.normalScale ? mat.normalScale.x : 1, mat.normalScale ? mat.normalScale.y : 1);
 
         if (obj.isPoints) {
           if (cache.vao && gl.bindVertexArray) gl.bindVertexArray(cache.vao);
@@ -3249,9 +3848,9 @@ Features:
           drawGeom(cache, !!mat.wireframe);
         }
       }
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
-      gl.enable(gl.DEPTH_TEST);
+      this._setDepthMask(true);
+      this._setBlend(false);
+      this._setDepthTest(true);
     }
     forceContextLoss() {
       const ext = this.gl && this.gl.getExtension('WEBGL_lose_context');
@@ -3532,7 +4131,134 @@ Features:
   global.M3DECore = M3DECore;
   global.THREE = M3DECore;
 })(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="m3de-ma3dr">
+/* ma3dr.js — MA3DR Air v1.2 (Merged MA3DR + Air Shader with full Texture support)
+   Single-pass ultra-lite WebGL2 shader for M3DECore v3: 0 extra FBOs, ~0 MB extra VRAM.
+   Hemi ambient + key diffuse + fast Blinn-Phong specular + Fresnel rim + ACES-lite + UV-tiled texture map.
+   Works in Browser (window.MA3DR) and Node.js (module.exports).
+*/
+(function (g) {
+  'use strict';
 
+  const VS = [
+    'uniform vec3 uCam;',
+    'uniform vec2 uUvRepeat, uUvOffset;',
+    'varying vec3 vN, vV;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec4 w = modelMatrix * vec4(position, 1.0);',
+    '  vN = normalize(mat3(modelMatrix) * normal);',
+    '  vV = normalize(uCam - w.xyz);',
+    '  vUv = uv * uUvRepeat + uUvOffset;',
+    '  gl_Position = projectionMatrix * viewMatrix * w;',
+    '}'
+  ].join('\n');
+
+  const FS = [
+    'varying vec3 vN, vV;',
+    'varying vec2 vUv;',
+    'uniform vec3 uCol, uKey, uRim;',
+    'uniform float uShine, uRimPow, uExp, uHasMap;',
+    'uniform sampler2D uMap;',
+    'void main() {',
+    '  vec3 N = normalize(vN);',
+    '  vec3 V = normalize(vV);',
+    '  vec3 L = normalize(uKey);',
+    '  vec3 H = normalize(L + V);',
+    '  vec3 base = uCol;',
+    '  if (uHasMap > 0.5) {',
+    '    vec3 t = texture2D(uMap, vUv).rgb;',
+    '    base *= t * t;',
+    '  }',
+    '  float ndl = max(dot(N, L), 0.0);',
+    '  float ndv = max(dot(N, V), 0.0);',
+    '  float hemi = N.y * 0.35 + 0.50;',
+    '  float spec = pow(max(dot(N, H), 0.0), uShine) * ndl;',
+    '  float rim  = pow(1.0 - ndv, uRimPow) * 0.50;',
+    '  vec3 c = (base * (hemi * 0.60 + ndl * 0.90) + vec3(spec * 0.55) + uRim * rim) * uExp;',
+    '  c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);',
+    '  gl_FragColor = vec4(sqrt(clamp(c, 0.0, 1.0)), 1.0);',
+    '}'
+  ].join('\n');
+
+  let _sharedCam = null;
+
+  function hex(s) {
+    if (Array.isArray(s)) return s;
+    if (s && typeof s === 'object' && 'r' in s) return [s.r, s.g, s.b];
+    const h = String(s || '#ffffff').replace('#', '');
+    const f = h.length === 3 ? h[0]+h[0]+h[1]+h[1]+h[2]+h[2] : h;
+    const n = parseInt(f, 16) || 0xffffff;
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  function material(opts = {}, M3DE) {
+    M3DE = M3DE || g.M3DECore;
+    const c = hex(opts.color || '#d4d4d4');
+    const r = hex(opts.rim || '#e2e8f0');
+    const k = opts.keyDir || [6, 12, 8];
+    const rough = opts.rough !== undefined ? opts.rough : 0.45;
+    const shine = Math.max(4, Math.round((1 - Math.min(0.98, Math.max(0.02, rough))) * 80));
+    const tex = opts.map || null;
+    const rep = (tex && tex.repeat) ? [tex.repeat.x || 1, tex.repeat.y || 1] : [1, 1];
+    const off = (tex && tex.offset) ? [tex.offset.x || 0, tex.offset.y || 0] : [0, 0];
+    if (!_sharedCam) _sharedCam = new M3DE.Vector3(0, 2, 8);
+    if (opts.camera && opts.camera.position) _sharedCam.copy(opts.camera.position);
+    const mat = new M3DE.ShaderMaterial({
+      uniforms: {
+        uCam:      { value: _sharedCam },
+        uUvRepeat: { value: new M3DE.Vector2(rep[0], rep[1]) },
+        uUvOffset: { value: new M3DE.Vector2(off[0], off[1]) },
+        uCol:      { value: new M3DE.Vector3(c[0], c[1], c[2]) },
+        uKey:      { value: new M3DE.Vector3(k[0], k[1], k[2]) },
+        uRim:      { value: new M3DE.Vector3(r[0], r[1], r[2]) },
+        uShine:    { value: shine },
+        uRimPow:   { value: opts.rimPow !== undefined ? opts.rimPow : 2.8 },
+        uExp:      { value: opts.exposure !== undefined ? opts.exposure : 1.04 },
+        uHasMap:   { value: tex ? 1.0 : 0.0 },
+        uMap:      { value: tex }
+      },
+      vertexShader: VS,
+      fragmentShader: FS,
+      wireframe: !!opts.wireframe,
+      side: opts.side !== undefined ? opts.side : M3DE.FrontSide
+    });
+    mat.userData = Object.assign(mat.userData || {}, { _isMA3DR: true });
+    mat.color = new M3DE.Color(c[0], c[1], c[2]);
+    mat.map = tex;
+    return mat;
+  }
+
+  function syncCamera(camera) {
+    if (_sharedCam && camera && camera.position) _sharedCam.copy(camera.position);
+  }
+
+  function attach(renderer, M3DE) {
+    M3DE = M3DE || g.M3DECore;
+    renderer.shadowMap.enabled = false;
+    renderer.frustumCulling = true;
+    renderer.setPixelRatio(1);
+    if (M3DE) {
+      renderer.toneMapping = M3DE.NoToneMapping;
+      renderer.outputEncoding = M3DE.LinearEncoding;
+    }
+    return {
+      updateCamera(mat, camera) {
+        if (mat && mat.uniforms && mat.uniforms.uCam && camera) mat.uniforms.uCam.value.copy(camera.position);
+        syncCamera(camera);
+      },
+      render(scene, camera) {
+        syncCamera(camera);
+        renderer.render(scene, camera);
+      }
+    };
+  }
+
+  const MA3DR = { version: '1.2.0', VS, FS, material, syncCamera, attach };
+  g.MA3DR = MA3DR;
+  if (typeof module !== 'undefined' && module.exports) module.exports = MA3DR;
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
 <script>
@@ -3586,6 +4312,9 @@ Features:
   const vp = $('view3d');
   const renderer = new M3DE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = M3DE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputEncoding = M3DE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = M3DE.PCFSoftShadowMap;
   vp.appendChild(renderer.domElement);
@@ -3596,13 +4325,15 @@ Features:
   const camera = new M3DE.PerspectiveCamera(42, 1, 0.1, 200);
 
   // Single primary DirectionalLight + Hemisphere fill (optimal for M3DECore)
-  scene.add(new M3DE.HemisphereLight('#eef3ff', '#6c7380', 0.48));
-  const sunLight = new M3DE.DirectionalLight('#fff8eb', 1.55);
+  const hemiLight = new M3DE.HemisphereLight('#f2f6ff', '#9aa3b2', 0.88);
+  scene.add(hemiLight);
+  const sunLight = new M3DE.DirectionalLight('#fff8eb', 1.25);
   sunLight.position.set(14, 22, 10);
   sunLight.castShadow = true;
   if (sunLight.shadow) {
-    sunLight.shadow.bias = -0.0012;
-    sunLight.shadow.normalBias = 0.05;
+    sunLight.shadow.bias = -0.0022;
+    sunLight.shadow.normalBias = 0.08;
+    if (sunLight.shadow.mapSize) sunLight.shadow.mapSize.set(2048, 2048);
   }
   scene.add(sunLight);
 
@@ -3884,26 +4615,8 @@ Features:
   }
 
   function buildArchGeo() {
-    // Classic low-poly doorway arch built via polygon extrusion (outer box with arched inner cutout)
-    const segs = 10, pts = [];
-    // Simple solid horseshoe-like arch profile centered around y=0
-    pts.push([-0.6, -0.5], [-0.32, -0.5], [-0.32, 0.05]);
-    for (let k = 0; k <= segs; k++) {
-      const a = Math.PI - (k / segs) * Math.PI;
-      pts.push([Math.cos(a) * 0.32, 0.05 + Math.sin(a) * 0.32]);
-    }
-    pts.push([0.32, -0.5], [0.6, -0.5], [0.6, 0.55], [-0.6, 0.55]);
     const depth = 0.5, halfD = depth / 2;
     const p = [], n = [], u = [], i = [];
-    // Build quads along arch profile pairs for clean non-self-intersecting wall
-    const outer = [[-0.6,-0.5],[-0.6,0.55],[0.6,0.55],[0.6,-0.5]];
-    const inner = [];
-    inner.push([-0.32,-0.5]);
-    for (let k = 0; k <= segs; k++) {
-      const a = Math.PI - (k / segs) * Math.PI;
-      inner.push([Math.cos(a)*0.32, 0.02 + Math.sin(a)*0.32]);
-    }
-    inner.push([0.32,-0.5]);
     // Outer ring -> simple stepped arch pillars + lintel
     const pushBox = (cx, cy, cz, sx, sy, sz) => {
       const hx = sx/2, hy = sy/2, hz = sz/2;
@@ -3973,15 +4686,75 @@ Features:
   let idCounter = 1;
   let groupCounter = 1;
   let wireframeOn = false;
+  let shaderMode = 'pbr';
+  function makeObjectMaterial(opts, tex, type) {
+    const side = (type === 'plane' || type === 'ring') ? M3DE.DoubleSide : M3DE.FrontSide;
+    if (shaderMode === 'air' && window.MA3DR && typeof window.MA3DR.createMaterial === 'function') {
+      const airMat = window.MA3DR.createMaterial({ color: opts.color || '#ffffff', map: tex, side });
+      airMat.wireframe = wireframeOn;
+      airMat.polygonOffset = false;
+      airMat.userData = Object.assign({}, airMat.userData, { _isMA3DR: true });
+      return airMat;
+    }
+    return new M3DE.MeshStandardMaterial({
+      color: new M3DE.Color(opts.color || '#ffffff'),
+      map: tex,
+      flatShading: opts.flat !== false,
+      wireframe: wireframeOn,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.82,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+      side,
+      polygonOffset: false,
+      polygonOffsetFactor: 0,
+      polygonOffsetUnits: 0
+    });
+  }
+  function applyShaderMode(mode) {
+    shaderMode = mode === 'air' ? 'air' : 'pbr';
+    objects.forEach((o) => {
+      const prev = o.mesh.material;
+      const next = makeObjectMaterial({
+        color: o.color, flat: o.flat, roughness: o.roughness, metalness: o.metalness
+      }, o.tex, o.type);
+      if (prev && prev.polygonOffset) {
+        next.polygonOffset = true;
+        next.polygonOffsetFactor = prev.polygonOffsetFactor || 0;
+        next.polygonOffsetUnits = prev.polygonOffsetUnits || 0;
+      }
+      if (prev && prev.dispose && prev !== next) prev.dispose();
+      o.mesh.material = next;
+    });
+    renderer.shadowMap.enabled = (shaderMode !== 'air');
+    updateStats();
+    toast(shaderMode === 'air' ? 'Shader: Air (MA3DR v1.2 — Texture Enabled)' : 'Shader: PBR (M3DECore v3)');
+  }
 
   function getSelectedList() {
     return objects.filter((o) => selectedIds.has(o.id));
   }
 
   // ---- Undo / Redo History Stack ----
+  const AUTOSAVE_KEY = 'm3de_editor_autosave_v1';
   const undoStack = [];
   const redoStack = [];
   let isRestoring = false;
+  let isDirty = false;
+  let autosaveTimer = null;
+  function scheduleAutosave() {
+    if (isRestoring) return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      try {
+        const snap = captureSnapshot();
+        if (snap.objects.length) {
+          localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ t: Date.now(), snap }));
+        }
+      } catch (_) {}
+    }, 650);
+  }
+  window.addEventListener('beforeunload', (e) => {
+    if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+  });
 
   function updateUndoButtons() {
     $('btnUndo').disabled = undoStack.length <= 1;
@@ -4022,6 +4795,7 @@ Features:
     undoStack.push(captureSnapshot());
     if (undoStack.length > 40) undoStack.shift();
     redoStack.length = 0;
+    if (undoStack.length > 1) { isDirty = true; scheduleAutosave(); }
     updateUndoButtons();
   }
 
@@ -4095,7 +4869,7 @@ Features:
     else if (type === 'torus') geo = new M3DE.TorusGeometry(0.5, 0.18, 8, 16);
     else if (type === 'octa') geo = new M3DE.OctahedronGeometry(0.6);
     else if (type === 'ring') geo = new M3DE.RingGeometry(0.32, 0.65, 16);
-    else if (type === 'extrude' && opts.geometry) geo = opts.geometry;
+    else if ((type === 'extrude' || opts.geometry) && opts.geometry) geo = opts.geometry;
     else geo = new M3DE.BoxGeometry(1, 1, 1);
 
     if (type === 'cube' && opts.atlasUV) applyBoxAtlasUVs(geo);
@@ -4115,18 +4889,7 @@ Features:
       img.src = url;
     }
 
-    const mat = new M3DE.MeshStandardMaterial({
-      color: new M3DE.Color(opts.color || '#ffffff'),
-      map: tex,
-      flatShading: opts.flat !== false,
-      wireframe: wireframeOn,
-      roughness: opts.roughness !== undefined ? opts.roughness : 0.82,
-      metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
-      side: (type === 'plane' || type === 'ring') ? M3DE.DoubleSide : M3DE.FrontSide,
-      polygonOffset: true,
-      polygonOffsetFactor: 0,
-      polygonOffsetUnits: 0
-    });
+    const mat = makeObjectMaterial(opts, tex, type);
 
     const mesh = new M3DE.Mesh(geo, mat);
     mesh.castShadow = type !== 'plane';
@@ -4232,6 +4995,37 @@ Features:
     toast(`Deleted ${list.length} object(s)`);
   }
 
+  function cloneObject(o, overrides = {}) {
+    const p = o.mesh.position, r = o.mesh.rotation, s = o.mesh.scale;
+    const opts = {
+      name: o.name + '_copy',
+      pos: [p.x, p.y, p.z],
+      rot: [r.x, r.y, r.z],
+      scl: [s.x, s.y, s.z],
+      color: o.color,
+      baseFill: o.baseFill,
+      metalness: o.metalness,
+      roughness: o.roughness,
+      flat: o.flat,
+      groupId: 0,
+      atlasUV: o.atlasUV,
+      dirtyTex: o.dirtyTex,
+      ...overrides
+    };
+    if (o.type === 'extrude' && o.shapePoints) {
+      opts.geometry = buildExtrudeGeo(o.shapePoints, o.depth || 0.6);
+      opts.shapePoints = o.shapePoints.map((pt) => [pt[0], pt[1]]);
+      opts.depth = o.depth || 0.6;
+    }
+    const copy = createPrimitive(o.type, opts);
+    if (o.dirtyTex) {
+      copy.texCanvas.getContext('2d').drawImage(o.texCanvas, 0, 0);
+      copy.dirtyTex = true;
+      copy.tex.needsUpdate = true;
+    }
+    return copy;
+  }
+
   function duplicateSelected() {
     const list = getSelectedList();
     if (!list.length) return;
@@ -4243,29 +5037,12 @@ Features:
         if (!grpRemap[o.groupId]) grpRemap[o.groupId] = groupCounter++;
         gid = grpRemap[o.groupId];
       }
-      const p = o.mesh.position, r = o.mesh.rotation, s = o.mesh.scale;
-      const opts = {
+      const p = o.mesh.position;
+      const copy = cloneObject(o, {
         name: o.name + '_copy',
         pos: [p.x + 0.5, p.y, p.z + 0.5],
-        rot: [r.x, r.y, r.z],
-        scl: [s.x, s.y, s.z],
-        color: o.color,
-        baseFill: o.baseFill,
-        metalness: o.metalness,
-        roughness: o.roughness,
-        flat: o.flat,
-        groupId: gid,
-        atlasUV: o.atlasUV,
-        dirtyTex: o.dirtyTex
-      };
-      if (o.type === 'extrude' && o.shapePoints) {
-        opts.geometry = buildExtrudeGeo(o.shapePoints, o.depth || 0.6);
-        opts.shapePoints = o.shapePoints.map((pt) => [pt[0], pt[1]]);
-        opts.depth = o.depth || 0.6;
-      }
-      const copy = createPrimitive(o.type, opts);
-      copy.texCanvas.getContext('2d').drawImage(o.texCanvas, 0, 0);
-      copy.tex.needsUpdate = true;
+        groupId: gid
+      });
       newIds.add(copy.id);
       selected = copy;
     });
@@ -4398,6 +5175,7 @@ Features:
     o.mesh.visible = !next;
     renderSceneList();
     syncGizmo();
+    pushHistory();
   }
 
   function renderSceneList() {
@@ -4441,6 +5219,7 @@ Features:
         e.stopPropagation();
         o.locked = !o.locked;
         renderSceneList();
+        pushHistory();
         toast(o.locked ? `Locked: ${o.name}` : `Unlocked: ${o.name}`);
       });
       acts.append(btnEye, btnLock);
@@ -4462,7 +5241,7 @@ Features:
       if (g.index && g.index.count) tris += g.index.count / 3;
       else if (g.attributes && g.attributes.position) tris += g.attributes.position.count / 3;
     });
-    $('statusLeft').textContent = `M3DECore | Objects: ${objects.length} | Tris: ${Math.round(tris)}`;
+    $('statusLeft').textContent = `${shaderMode === 'air' ? 'MA3DR Air v1.2' : 'M3DECore v3'} | Objects: ${objects.length} | Tris: ${Math.round(tris)}`;
   }
 
   const deg = (r) => Math.round((r * 180 / Math.PI) * 10) / 10;
@@ -4517,6 +5296,9 @@ Features:
     getSelectedList().forEach((o) => {
       o.color = $('objColor').value;
       o.mesh.material.color.set(o.color);
+      if (o.mesh.material.userData && o.mesh.material.userData._isMA3DR && o.mesh.material.uniforms && o.mesh.material.uniforms.uCol) {
+        o.mesh.material.uniforms.uCol.value.set(o.mesh.material.color.r, o.mesh.material.color.g, o.mesh.material.color.b);
+      }
     });
     renderSceneList();
   });
@@ -4543,7 +5325,13 @@ Features:
   $('btnSplitUV').addEventListener('click', () => {
     if (!selected || selected.type !== 'cube') return;
     if (selected.atlasUV) {
-      toast('This Cube already uses Split 6F UV!');
+      if (selected.mesh.geometry.dispose) selected.mesh.geometry.dispose();
+      selected.mesh.geometry = new M3DE.BoxGeometry(1, 1, 1);
+      selected.atlasUV = false;
+      activeFace = -1;
+      syncSelectionUI();
+      pushHistory();
+      toast('Reset Cube back to standard 1×1 UV');
       return;
     }
     applyBoxAtlasUVs(selected.mesh.geometry);
@@ -4731,6 +5519,9 @@ Features:
   const paintCanvas = $('paintCanvas');
   const pCtx = paintCanvas.getContext('2d');
   let paintTool = 'brush';
+  let symX = false;
+  let shapeStart = null;
+  let shapeBackup = null;
   let activeFace = -1; // -1 = All, 0..5 = specific 3x2 face tile
   let isPainting = false;
   let paintDirtyStroke = false;
@@ -4874,11 +5665,14 @@ Features:
     ctx.putImageData(img, 0, 0);
   }
 
-  function drawStroke(pt, prev) {
-    if (!selected) return;
-    const tCtx = selected.texCanvas.getContext('2d');
-    const size = (parseInt($('brushSize').value, 10) || 12) * (TEX_SIZE / 512);
-    const color = paintTool === 'eraser' ? selected.baseFill : $('brushColor').value;
+  function mirrorPaintX(x) {
+    if (selected && selected.atlasUV && activeFace >= 0) {
+      const r = getFaceRect(activeFace);
+      return r.x + r.w - (x - r.x);
+    }
+    return TEX_SIZE - x;
+  }
+  function drawStrokeOnCtx(tCtx, pt, prev, size, color) {
     tCtx.save();
     if (selected.atlasUV && activeFace >= 0) {
       const r = getFaceRect(activeFace);
@@ -4889,7 +5683,46 @@ Features:
     tCtx.beginPath();
     if (prev) { tCtx.moveTo(prev.x, prev.y); tCtx.lineTo(pt.x, pt.y); tCtx.stroke(); }
     else { tCtx.arc(pt.x, pt.y, size / 2, 0, Math.PI * 2); tCtx.fill(); }
+    if (symX) {
+      const mx = mirrorPaintX(pt.x);
+      tCtx.beginPath();
+      if (prev) { tCtx.moveTo(mirrorPaintX(prev.x), prev.y); tCtx.lineTo(mx, pt.y); tCtx.stroke(); }
+      else { tCtx.arc(mx, pt.y, size / 2, 0, Math.PI * 2); tCtx.fill(); }
+    }
     tCtx.restore();
+  }
+  function drawShapePreview(a, b) {
+    if (!selected || !shapeBackup) return;
+    const tCtx = selected.texCanvas.getContext('2d');
+    tCtx.putImageData(shapeBackup, 0, 0);
+    const size = (parseInt($('brushSize').value, 10) || 12) * (TEX_SIZE / 512);
+    const color = $('brushColor').value;
+    tCtx.save();
+    if (selected.atlasUV && activeFace >= 0) {
+      const r = getFaceRect(activeFace);
+      tCtx.beginPath(); tCtx.rect(r.x, r.y, r.w, r.h); tCtx.clip();
+    }
+    tCtx.strokeStyle = color; tCtx.lineWidth = size; tCtx.lineCap = 'round';
+    const drawOne = (x0, y0, x1, y1) => {
+      tCtx.beginPath();
+      if (paintTool === 'line') { tCtx.moveTo(x0, y0); tCtx.lineTo(x1, y1); }
+      else { const rad = Math.hypot(x1 - x0, y1 - y0); tCtx.arc(x0, y0, rad, 0, Math.PI * 2); }
+      tCtx.stroke();
+    };
+    drawOne(a.x, a.y, b.x, b.y);
+    if (symX) drawOne(mirrorPaintX(a.x), a.y, mirrorPaintX(b.x), b.y);
+    tCtx.restore();
+    selected.dirtyTex = true;
+    selected.tex.needsUpdate = true;
+    paintDirtyStroke = true;
+    renderPaintDisplay();
+  }
+  function drawStroke(pt, prev) {
+    if (!selected) return;
+    const tCtx = selected.texCanvas.getContext('2d');
+    const size = (parseInt($('brushSize').value, 10) || 12) * (TEX_SIZE / 512);
+    const color = paintTool === 'eraser' ? selected.baseFill : $('brushColor').value;
+    drawStrokeOnCtx(tCtx, pt, prev, size, color);
     selected.dirtyTex = true;
     selected.tex.needsUpdate = true;
     paintDirtyStroke = true;
@@ -4966,6 +5799,11 @@ Features:
       setPaintTool('brush'); return;
     }
     isPainting = true; paintDirtyStroke = false; lastPt = pt;
+    if (paintTool === 'line' || paintTool === 'circle') {
+      shapeStart = pt;
+      shapeBackup = selected.texCanvas.getContext('2d').getImageData(0, 0, TEX_SIZE, TEX_SIZE);
+      return;
+    }
     drawStroke(pt, null);
   });
   window.addEventListener('pointermove', (e) => {
@@ -4977,24 +5815,35 @@ Features:
     }
     if (!isPainting) return;
     const pt = getCanvasPos(paintCanvas, e);
+    if ((paintTool === 'line' || paintTool === 'circle') && shapeStart) {
+      drawShapePreview(shapeStart, pt);
+      return;
+    }
     drawStroke(pt, lastPt); lastPt = pt;
   });
   window.addEventListener('pointerup', () => {
     isPaintPanning = false;
     if (isPainting && paintDirtyStroke) pushHistory();
-    isPainting = false; paintDirtyStroke = false; lastPt = null;
+    isPainting = false; paintDirtyStroke = false; lastPt = null; shapeStart = null; shapeBackup = null;
   });
 
   function setPaintTool(t) {
     paintTool = t;
-    ['tBrush','tEraser','tFill','tPick'].forEach((id) => $(id).classList.remove('active'));
-    const map = { brush: 'tBrush', eraser: 'tEraser', fill: 'tFill', pick: 'tPick' };
+    ['tBrush','tLine','tCircle','tEraser','tFill','tPick'].forEach((id) => $(id).classList.remove('active'));
+    const map = { brush: 'tBrush', line: 'tLine', circle: 'tCircle', eraser: 'tEraser', fill: 'tFill', pick: 'tPick' };
     if (map[t]) $(map[t]).classList.add('active');
   }
   $('tBrush').addEventListener('click', () => setPaintTool('brush'));
+  $('tLine').addEventListener('click', () => setPaintTool('line'));
+  $('tCircle').addEventListener('click', () => setPaintTool('circle'));
   $('tEraser').addEventListener('click', () => setPaintTool('eraser'));
   $('tFill').addEventListener('click', () => setPaintTool('fill'));
   $('tPick').addEventListener('click', () => setPaintTool('pick'));
+  $('tSym').addEventListener('click', () => {
+    symX = !symX;
+    $('tSym').classList.toggle('active', symX);
+    toast(symX ? '2D Paint Symmetry X: ON' : '2D Paint Symmetry X: OFF');
+  });
   $('tClear').addEventListener('click', () => {
     if (!selected) return;
     const tCtx = selected.texCanvas.getContext('2d');
@@ -5107,8 +5956,8 @@ Features:
       const hasTex = texBytes.byteLength > 0;
       const flags = (o.flat ? 1 : 0) | (hasTex ? 2 : 0) | (hasPts ? 4 : 0) | (o.atlasUV ? 8 : 0) | (o.hidden ? 16 : 0) | (o.locked ? 32 : 0);
 
-      // v2 fixed block adds uint16 groupId
-      const buf = new ArrayBuffer(1 + nameBytes.length + 1 + 1 + 2 + 3 + 3 + 36);
+      // v3 fixed block adds uint16 groupId + uint8 metalness + uint8 roughness
+      const buf = new ArrayBuffer(1 + nameBytes.length + 1 + 1 + 2 + 3 + 3 + 2 + 36);
       const dv = new DataView(buf);
       let off = 0;
       dv.setUint8(off++, nameBytes.length);
@@ -5120,6 +5969,8 @@ Features:
       dv.setUint8(off++, cr); dv.setUint8(off++, cg); dv.setUint8(off++, cb);
       const [br,bg,bb] = hexToRgb(o.baseFill);
       dv.setUint8(off++, br); dv.setUint8(off++, bg); dv.setUint8(off++, bb);
+      dv.setUint8(off++, Math.round(Math.max(0, Math.min(1, o.metalness ?? 0.08)) * 255));
+      dv.setUint8(off++, Math.round(Math.max(0, Math.min(1, o.roughness ?? 0.82)) * 255));
       const m = o.mesh;
       [m.position.x, m.position.y, m.position.z, m.rotation.x, m.rotation.y, m.rotation.z, m.scale.x, m.scale.y, m.scale.z]
         .forEach((v) => { dv.setFloat32(off, v, true); off += 4; });
@@ -5145,14 +5996,16 @@ Features:
     const header = new ArrayBuffer(12);
     const hdv = new DataView(header);
     hdv.setUint8(0, 0x4D); hdv.setUint8(1, 0x33); hdv.setUint8(2, 0x44); hdv.setUint8(3, 0x42);
-    hdv.setUint8(4, 2); // version 2
+    hdv.setUint8(4, 3); // version 3 (metalness + roughness)
     hdv.setUint8(5, 0);
     hdv.setUint16(6, objects.length, true);
     hdv.setUint32(8, payloadSize, true);
 
     const outBlob = new Blob([new Uint8Array(header), ...chunks], { type: 'application/octet-stream' });
     downloadBlob(outBlob, 'm3de-model.m3db');
-    toast(`Saved m3de-model.m3db (${(outBlob.size / 1024).toFixed(2)} KB • ${objects.length} obj)`);
+    isDirty = false;
+    try { localStorage.removeItem(AUTOSAVE_KEY); } catch (_) {}
+    toast(`Saved m3de-model.m3db v3 (${(outBlob.size / 1024).toFixed(2)} KB • ${objects.length} obj)`);
   }
 
   function loadM3DBBuffer(arrayBuffer, filename) {
@@ -5162,7 +6015,7 @@ Features:
       const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
       if (magic !== 'M3DB') throw new Error('Invalid header (expected M3DB)');
       const version = dv.getUint8(4);
-      if (version !== 1 && version !== 2) throw new Error(`Unsupported version ${version}`);
+      if (version < 1 || version > 3) throw new Error(`Unsupported version ${version}`);
       const count = dv.getUint16(6, true);
       const dec = new TextDecoder();
 
@@ -5184,11 +6037,16 @@ Features:
 
         const color = rgbToHex(dv.getUint8(off++), dv.getUint8(off++), dv.getUint8(off++));
         const baseFill = rgbToHex(dv.getUint8(off++), dv.getUint8(off++), dv.getUint8(off++));
+        let metalness = 0.08, roughness = 0.82;
+        if (version >= 3) {
+          metalness = Math.round((dv.getUint8(off++) / 255) * 100) / 100;
+          roughness = Math.round((dv.getUint8(off++) / 255) * 100) / 100;
+        }
         const pos = [dv.getFloat32(off, true), dv.getFloat32(off+4, true), dv.getFloat32(off+8, true)]; off += 12;
         const rot = [dv.getFloat32(off, true), dv.getFloat32(off+4, true), dv.getFloat32(off+8, true)]; off += 12;
         const scl = [dv.getFloat32(off, true), dv.getFloat32(off+4, true), dv.getFloat32(off+8, true)]; off += 12;
 
-        const opts = { name, pos, rot, scl, color, baseFill, flat, groupId, atlasUV, hidden, locked };
+        const opts = { name, pos, rot, scl, color, baseFill, metalness, roughness, flat, groupId, atlasUV, hidden, locked };
         if (hasPts) {
           const depth = dv.getFloat32(off, true); off += 4;
           const pCount = dv.getUint16(off, true); off += 2;
@@ -5231,8 +6089,11 @@ Features:
   vp.addEventListener('drop', async (e) => {
     e.preventDefault(); e.stopPropagation(); hideDropOverlay();
     const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
-    if (file && file.name.toLowerCase().endsWith('.m3db')) loadM3DBBuffer(await file.arrayBuffer(), file.name);
-    else if (file) toast('Only .m3db files are supported');
+    if (!file) return;
+    const nm = file.name.toLowerCase();
+    if (nm.endsWith('.m3db')) loadM3DBBuffer(await file.arrayBuffer(), file.name);
+    else if (nm.endsWith('.glb') || nm.endsWith('.obj')) await importExternalModel(file);
+    else toast('Supported: .m3db, .glb, .obj');
   });
 
   // ---- Native glTF 2.0 Binary (.glb) Exporter WITH Embedded PNG Textures ----
@@ -5485,28 +6346,14 @@ Features:
     const list = getSelectedList();
     if (!list.length) { toast('Select object(s) to Mirror X'); return; }
     const newGrp = list.length > 1 ? groupCounter++ : 0;
-    const clones = [];
-    list.forEach((o) => {
+    const clones = list.map((o) => {
       const m = o.mesh;
-      const clone = createPrimitive(o.type, {
+      return cloneObject(o, {
         name: o.name + '_mir',
         pos: [-m.position.x, m.position.y, m.position.z],
         rot: [m.rotation.x, -m.rotation.y, -m.rotation.z],
-        scl: [m.scale.x, m.scale.y, m.scale.z],
-        color: o.color,
-        baseFill: o.baseFill,
-        flat: o.flat,
-        atlasUV: o.atlasUV,
-        metalness: o.metalness,
-        roughness: o.roughness,
         groupId: newGrp
       });
-      if (o.dirtyTex) {
-        clone.texCanvas.getContext('2d').drawImage(o.texCanvas, 0, 0);
-        clone.dirtyTex = true;
-        clone.tex.needsUpdate = true;
-      }
-      clones.push(clone);
     });
     selectedIds = new Set(clones.map((c) => c.id));
     selected = clones[clones.length - 1];
@@ -5524,6 +6371,7 @@ Features:
     });
     renderSceneList();
     syncGizmo();
+    if (cnt) pushHistory();
     toast(cnt ? `Shown ${cnt} hidden object(s)` : 'No hidden objects');
   }
 
@@ -5550,6 +6398,10 @@ Features:
   $('btnShowAll').addEventListener('click', showAllObjects);
   $('btnSaveM3db').addEventListener('click', saveM3DB);
   $('btnLoadM3db').addEventListener('click', () => $('fileLoad').click());
+  $('btnImportModel').addEventListener('click', () => $('fileImportModel').click());
+  $('fileImportModel').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (f) await importExternalModel(f); e.target.value = '';
+  });
   $('btnExportGlb').addEventListener('click', () => { closeExportMenu(); exportGLB(); });
   $('btnExportObj').addEventListener('click', () => { closeExportMenu(); exportOBJ(); });
 
@@ -5564,6 +6416,7 @@ Features:
   $('modeMove').addEventListener('click', () => setMode('move'));
   $('modeRotate').addEventListener('click', () => setMode('rotate'));
   $('modeScale').addEventListener('click', () => setMode('scale'));
+  $('shaderMode').addEventListener('change', (e) => applyShaderMode(e.target.value));
   $('btnWire').addEventListener('click', () => {
     wireframeOn = !wireframeOn; $('btnWire').classList.toggle('active', wireframeOn);
     objects.forEach((o) => o.mesh.material.wireframe = wireframeOn);
@@ -5626,7 +6479,7 @@ Features:
       if (list.length) {
         const shouldHide = list.some((o) => !o.hidden);
         list.forEach((o) => { o.hidden = shouldHide; o.mesh.visible = !shouldHide; });
-        renderSceneList(); syncGizmo();
+        renderSceneList(); syncGizmo(); pushHistory();
         toast(shouldHide ? `Hidden ${list.length} object(s) (Alt+H to show)` : `Shown ${list.length} object(s)`);
       }
     }
@@ -5717,24 +6570,6 @@ Features:
   createPrimitive('cyl',  { name: 'antenna_mid', pos: [0, 13.96, 0], scl: [0.095, 0.8, 0.095], baseFill: '#3b4048', metalness: 0.90, roughness: 0.25 });
   createPrimitive('cyl',  { name: 'antenna_tip', pos: [0, 14.70, 0], scl: [0.045, 0.72, 0.045], baseFill: '#111317', metalness: 0.92, roughness: 0.22 });
 
-  // Single North-Right Annex: Garage (ground) + Office (mid) + Broadcast Studio & Comms (roof)
-  function paintGarageFacade(c) {
-    const ctx = c.getContext('2d');
-    const k = TEX_SIZE / 512;
-    ctx.fillStyle = '#d3d7de'; ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
-    // 3 dark horizontal-slatted garage roller doors
-    for (let i = 0; i < 3; i++) {
-      const gx = Math.round((32 + i * 160) * k);
-      ctx.fillStyle = '#252a32';
-      ctx.fillRect(gx, Math.round(118 * k), Math.round(128 * k), Math.round(394 * k));
-      ctx.fillStyle = '#3d434e';
-      for (let y = 140; y < 512; y += 30) ctx.fillRect(gx + Math.round(6 * k), Math.round(y * k), Math.round(116 * k), Math.round(4 * k));
-    }
-    // Concrete header bar
-    ctx.fillStyle = '#4a505a';
-    ctx.fillRect(0, 0, TEX_SIZE, Math.round(64 * k));
-  }
-
   function paintOfficeFacade(c) {
     const ctx = c.getContext('2d');
     const k = TEX_SIZE / 512;
@@ -5812,11 +6647,149 @@ Features:
     toast('Loaded default tower template');
   });
 
+  async function importExternalModel(file) {
+    const nm = file.name.toLowerCase();
+    try {
+      if (nm.endsWith('.obj')) {
+        const text = await file.text();
+        const verts = [], uvs = [], outP = [], outU = [];
+        text.split(/\r?\n/).forEach((line) => {
+          const p = line.trim().split(/\s+/);
+          if (p[0] === 'v' && p.length >= 4) verts.push([+p[1], +p[2], +p[3]]);
+          else if (p[0] === 'vt' && p.length >= 3) uvs.push([+p[1], +p[2]]);
+          else if (p[0] === 'f' && p.length >= 4) {
+            const toks = p.slice(1).map((t) => { const s = t.split('/'); return [parseInt(s[0], 10) - 1, s[1] ? parseInt(s[1], 10) - 1 : -1]; });
+            for (let i = 1; i < toks.length - 1; i++) {
+              [toks[0], toks[i], toks[i + 1]].forEach(([vi, ti]) => {
+                const v = verts[vi] || [0, 0, 0]; outP.push(v[0], v[1], v[2]);
+                const u = (ti >= 0 && uvs[ti]) ? uvs[ti] : [0, 0]; outU.push(u[0], u[1]);
+              });
+            }
+          }
+        });
+        if (!outP.length) { toast('OBJ has no faces'); return; }
+        const geo = new M3DE.BufferGeometry();
+        geo.setAttribute('position', new M3DE.BufferAttribute(new Float32Array(outP), 3));
+        geo.setAttribute('uv', new M3DE.BufferAttribute(new Float32Array(outU), 2));
+        geo.computeVertexNormals();
+        geo.computeBoundingBox();
+        const obj = createPrimitive('extrude', { name: file.name.replace(/\.obj$/i, ''), geometry: geo, pos: [0, 0, 0], baseFill: '#dfe2e7' });
+        addAndFocusNew(obj);
+        toast(`Imported ${file.name} (${Math.round(outP.length / 9)} tris)`);
+        return;
+      }
+      if (nm.endsWith('.glb')) {
+        const buf = await file.arrayBuffer();
+        const loader = new M3DE.GLTFLoader();
+        loader.parse(buf, '', (gltf) => {
+          const added = [];
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((n) => {
+            if (!n.isMesh || !n.geometry) return;
+            const geo = n.geometry.clone();
+            const pos = geo.attributes.position;
+            if (pos) {
+              const v = new M3DE.Vector3();
+              for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld); pos.setXYZ(i, v.x, v.y, v.z); }
+              geo.computeVertexNormals();
+              geo.computeBoundingBox();
+            }
+            const m = n.material || {};
+            const hex = m.color && m.color.getHexString ? '#' + m.color.getHexString() : '#ffffff';
+            const obj = createPrimitive('extrude', {
+              name: (n.name || file.name.replace(/\.glb$/i, '')).slice(0, 48),
+              geometry: geo, pos: [0, 0, 0], color: hex, baseFill: '#dfe2e7',
+              metalness: m.metalness !== undefined ? m.metalness : 0.08,
+              roughness: m.roughness !== undefined ? m.roughness : 0.82
+            });
+            if (m.map && m.map.image) {
+              const applyImg = () => {
+                obj.texCanvas.getContext('2d').drawImage(m.map.image, 0, 0, TEX_SIZE, TEX_SIZE);
+                obj.dirtyTex = true; obj.tex.needsUpdate = true;
+                if (selected && selected.id === obj.id) renderPaintDisplay();
+              };
+              if (m.map.image.complete) applyImg();
+              else m.map.image.addEventListener('load', applyImg, { once: true });
+            }
+            added.push(obj);
+          });
+          if (!added.length) { toast('GLB has no meshes'); return; }
+          selectedIds = new Set(added.map((o) => o.id));
+          selected = added[0];
+          syncSelectionUI();
+          focusSelected();
+          pushHistory();
+          toast(`Imported ${file.name} (${added.length} mesh)`);
+        }, (err) => toast('GLB parse failed: ' + (err && err.message ? err.message : err)));
+      }
+    } catch (err) { toast('Import failed: ' + err.message); }
+  }
+
+  // ---- Env Popover Controls ----
+  const envPop = $('envPop');
+  const btnEnvPop = $('btnEnvPop');
+  btnEnvPop.addEventListener('click', (e) => {
+    e.stopPropagation(); closeAddMenu(); closeExportMenu();
+    const r = btnEnvPop.getBoundingClientRect();
+    envPop.style.left = Math.max(8, Math.min(window.innerWidth - 228, r.left)) + 'px';
+    envPop.style.top = (r.bottom + 4) + 'px';
+    envPop.classList.toggle('show');
+  });
+  document.addEventListener('click', (e) => { if (!envPop.contains(e.target) && e.target !== btnEnvPop) envPop.classList.remove('show'); });
+  const ENV_PRESETS = {
+    studio: { bg: '#ebedf0', sun: 1.25, hemi: 0.88, exp: 1.05, sunCol: '#fff8eb', skyCol: '#f2f6ff', gndCol: '#9aa3b2' },
+    bright: { bg: '#f7f9fc', sun: 1.55, hemi: 1.15, exp: 1.10, sunCol: '#ffffff', skyCol: '#ffffff', gndCol: '#c6cdd8' },
+    sunset: { bg: '#3f3548', sun: 1.85, hemi: 0.65, exp: 1.05, sunCol: '#ff9d5c', skyCol: '#ffcf9c', gndCol: '#4b3b52' },
+    night:  { bg: '#0c111b', sun: 0.65, hemi: 0.35, exp: 1.15, sunCol: '#8fb3ff', skyCol: '#2e456e', gndCol: '#121824' }
+  };
+  function syncEnvUI() {
+    $('envSunVal').textContent = parseFloat($('envSun').value).toFixed(2);
+    $('envHemiVal').textContent = parseFloat($('envHemi').value).toFixed(2);
+    $('envExpVal').textContent = parseFloat($('envExp').value).toFixed(2);
+    scene.background.set($('envBg').value);
+    sunLight.intensity = parseFloat($('envSun').value);
+    hemiLight.intensity = parseFloat($('envHemi').value);
+    renderer.toneMappingExposure = parseFloat($('envExp').value);
+    renderer.shadowMap.enabled = $('envShadow').checked && shaderMode !== 'air';
+  }
+  ['envBg','envSun','envHemi','envExp','envShadow'].forEach((id) => $(id).addEventListener('input', syncEnvUI));
+  document.querySelectorAll('#envPop button[data-env]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const p = ENV_PRESETS[b.dataset.env]; if (!p) return;
+      $('envBg').value = p.bg; $('envSun').value = p.sun; $('envHemi').value = p.hemi; $('envExp').value = p.exp;
+      sunLight.color.set(p.sunCol); hemiLight.color.set(p.skyCol); hemiLight.groundColor.set(p.gndCol);
+      syncEnvUI();
+    });
+  });
+
+  // ---- Autosave Restore Check ----
+  try {
+    const rawAuto = localStorage.getItem(AUTOSAVE_KEY);
+    if (rawAuto) {
+      const parsed = JSON.parse(rawAuto);
+      if (parsed && parsed.snap && Array.isArray(parsed.snap.objects) && parsed.snap.objects.length) {
+        $('autosaveBar').classList.remove('hidden');
+        $('btnRestoreAuto').addEventListener('click', () => {
+          restoreSnapshot(parsed.snap);
+          undoStack.length = 0; redoStack.length = 0;
+          undoStack.push(captureSnapshot()); updateUndoButtons();
+          $('autosaveBar').classList.add('hidden');
+          toast('Restored autosaved scene');
+        });
+        $('btnDismissAuto').addEventListener('click', () => {
+          try { localStorage.removeItem(AUTOSAVE_KEY); } catch (_) {}
+          $('autosaveBar').classList.add('hidden');
+        });
+      }
+    }
+  } catch (_) {}
+
   pushHistory(); // initial state snapshot
   resize();
   function animate() {
     requestAnimationFrame(animate);
     syncGizmo();
+    if (shaderMode === 'air' && window.MA3DR && window.MA3DR.syncCamera) window.MA3DR.syncCamera(camera);
     renderer.render(scene, camera);
   }
   animate();
