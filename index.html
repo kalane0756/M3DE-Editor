@@ -4007,6 +4007,8 @@ Features:
         flat: o.flat,
         groupId: o.groupId || 0,
         atlasUV: !!o.atlasUV,
+        hidden: !!o.hidden,
+        locked: !!o.locked,
         dirtyTex: o.dirtyTex,
         shapePoints: o.shapePoints ? o.shapePoints.map((p) => [p[0], p[1]]) : null,
         depth: o.depth,
@@ -4155,6 +4157,7 @@ Features:
       shapePoints: opts.shapePoints || null,
       depth: opts.depth || null
     };
+    mesh.visible = !opts.hidden;
     mesh.userData.objId = obj.id;
     scene.add(mesh);
     objects.push(obj);
@@ -5102,7 +5105,7 @@ Features:
       const hasPts = o.type === 'extrude' && o.shapePoints && o.shapePoints.length >= 3;
       const texBytes = o.dirtyTex ? await canvasToPngBytes(o.texCanvas) : new Uint8Array(0);
       const hasTex = texBytes.byteLength > 0;
-      const flags = (o.flat ? 1 : 0) | (hasTex ? 2 : 0) | (hasPts ? 4 : 0) | (o.atlasUV ? 8 : 0);
+      const flags = (o.flat ? 1 : 0) | (hasTex ? 2 : 0) | (hasPts ? 4 : 0) | (o.atlasUV ? 8 : 0) | (o.hidden ? 16 : 0) | (o.locked ? 32 : 0);
 
       // v2 fixed block adds uint16 groupId
       const buf = new ArrayBuffer(1 + nameBytes.length + 1 + 1 + 2 + 3 + 3 + 36);
@@ -5174,6 +5177,8 @@ Features:
         const hasTex = (flags & 2) !== 0;
         const hasPts = (flags & 4) !== 0;
         const atlasUV = (flags & 8) !== 0;
+        const hidden = (flags & 16) !== 0;
+        const locked = (flags & 32) !== 0;
         let groupId = 0;
         if (version >= 2) { groupId = dv.getUint16(off, true); off += 2; if (groupId >= groupCounter) groupCounter = groupId + 1; }
 
@@ -5183,7 +5188,7 @@ Features:
         const rot = [dv.getFloat32(off, true), dv.getFloat32(off+4, true), dv.getFloat32(off+8, true)]; off += 12;
         const scl = [dv.getFloat32(off, true), dv.getFloat32(off+4, true), dv.getFloat32(off+8, true)]; off += 12;
 
-        const opts = { name, pos, rot, scl, color, baseFill, flat, groupId, atlasUV };
+        const opts = { name, pos, rot, scl, color, baseFill, flat, groupId, atlasUV, hidden, locked };
         if (hasPts) {
           const depth = dv.getFloat32(off, true); off += 4;
           const pCount = dv.getUint16(off, true); off += 2;
